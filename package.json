@@ -1,0 +1,23 @@
+{
+  "name": "echo-heist-web",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Echo Heist — 8-Second Loop: solo co-op time-loop stealth puzzle (HTML5, CrazyGames SDK v3)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build && node scripts/zip_release.mjs",
+    "preview": "vite preview --port 4173",
+    "test": "node tests/run_sim_tests.mjs",
+    "test:e2e": "node tests/e2e.mjs",
+    "screens": "node tests/screens.mjs",
+    "covers": "node scripts/make_covers.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "playwright": "^1.57.0",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.0"
+  }
+}
