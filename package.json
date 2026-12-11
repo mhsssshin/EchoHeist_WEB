@@ -7,12 +7,14 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build && node scripts/zip_release.mjs",
+    "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 4173",
     "test": "node tests/run_sim_tests.mjs",
     "test:e2e": "node tests/e2e.mjs",
     "screens": "node tests/screens.mjs",
-    "covers": "node scripts/make_covers.mjs"
+    "covers": "node scripts/make_covers.mjs",
+    "release": "npm run build && node scripts/zip_release.mjs",
+    "preview_video": "node scripts/record_preview.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.25.12",

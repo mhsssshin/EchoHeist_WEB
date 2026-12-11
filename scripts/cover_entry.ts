@@ -73,18 +73,23 @@ async function main() {
   const v: ViewState = { lv, sim, echoes: sim.echoes, phase: 'running', loopIndex: 5, maxLoops: 5, hud: false, labels: false, touch: false, chamberLabel: '', shards: 0, readyPulse: 0, paused: false };
   for (let i = 0; i < 14; i++) { ctx.setTransform(1, 0, 0, 1, 0, 0); r.renderArena(v, 1, -5000, -5000, 1 / 60); }
   // frame the action: arena zoomed so it fills the cover, centred on the vault door
-  const focusX = Number(q.get('fx') || (H > W * 1.1 ? 610 : H > W * 0.9 ? 560 : 600)), focusY = Number(q.get('fy') || 430);
+  const focusX = Number(q.get('fx') || (H > W * 1.1 ? 600 : H > W * 0.9 ? 560 : 600)), focusY = Number(q.get('fy') || 430);
   const portrait = H > W * 1.1, square = !portrait && H > W * 0.9;
   const zoom = Number(q.get('z') || 1.35);
-  const k = portrait ? W / 560 : square ? W / 860 : Math.max(W / 1280, H / 704) * zoom;
+  const k = portrait ? W / 640 : square ? W / 860 : Math.max(W / 1280, H / 704) * zoom;
   const ox = Math.min(0, Math.max(W - 1280 * k, W / 2 - focusX * k));
-  const oy = portrait ? H * 0.5 - 256 * k : square ? H - 704 * k + 60 : Math.min(0, Math.max(H - 704 * k, H * 0.64 - focusY * k));
+  const oy = portrait ? H - 704 * k : square ? H - 704 * k + 60 : Math.min(0, Math.max(H - 704 * k, H * 0.64 - focusY * k));
   ctx.fillStyle = '#050d22'; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = 'rgba(90,190,255,0.08)'; ctx.lineWidth = 1;
   for (let x = ox % (64 * k); x < W; x += 64 * k) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
   for (let y = oy % (64 * k); y < H; y += 64 * k) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   r.renderArena(v, k, ox, oy, 0.2);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (portrait) { // melt the arena's top edge into the background behind the title (no hard band)
+    const tf = ctx.createLinearGradient(0, 0, 0, oy + 330 * k);
+    tf.addColorStop(0, '#050d22'); tf.addColorStop(Math.min(0.9, (oy + 40) / (oy + 330 * k)), 'rgba(5,13,34,0.85)'); tf.addColorStop(1, 'rgba(5,13,34,0)');
+    ctx.fillStyle = tf; ctx.fillRect(0, 0, W, oy + 330 * k);
+  }
   // vignette + top fade for the title
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, 'rgba(3,8,22,0.92)'); g.addColorStop(portrait ? 0.32 : 0.42, 'rgba(3,8,22,0.35)'); g.addColorStop(0.75, 'rgba(3,8,22,0.05)'); g.addColorStop(1, 'rgba(3,8,22,0.55)');
