@@ -59,11 +59,7 @@ export function loadSave(): SaveData {
   return save;
 }
 
-let pending = 0;
-/** Debounced write (SDK.data writes are cheap, but bursts on result screens are pointless). */
-export function writeSave(now = false) {
-  const doWrite = () => { pending = 0; try { SDK.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { console.warn('save failed', e); } };
-  if (now) { if (pending) clearTimeout(pending); doWrite(); return; }
-  if (pending) return;
-  pending = window.setTimeout(doWrite, 150);
+/** Writes immediately: SDK.data.setItem / localStorage are cheap and the save is tiny (< 2 KB). */
+export function writeSave(_now = false) {
+  try { SDK.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { console.warn('save failed', e); }
 }

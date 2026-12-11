@@ -37,7 +37,7 @@ export class ModalManager {
     this.open = name;
     this.onOpenChange?.(name);
     // keyboard: focus the first enabled button so Enter works
-    const first = sheet.querySelector('button:not([disabled])') as HTMLButtonElement | null;
+    const first = (sheet.querySelector('button.primary:not([disabled])') || sheet.querySelector('button:not([disabled])')) as HTMLButtonElement | null;
     first?.focus({ preventScroll: true });
   }
   close() {

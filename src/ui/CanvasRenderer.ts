@@ -173,6 +173,18 @@ export class CanvasRenderer {
     if (v.replay) this.drawReplayFrame(v);
   }
 
+  /** Draw only the arena at an arbitrary transform (store covers). */
+  renderArena(v: ViewState, k: number, ox: number, oy: number, dt = 1 / 60) {
+    this.time += dt;
+    for (const p of this.parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9; }
+    this.parts = this.parts.filter(p => p.life > 0);
+    this.scale = k / AS; this.dpr = 1; this.buildStatic(v.lv);
+    const ctx = this.ctx;
+    ctx.setTransform(k, 0, 0, k, ox, oy);
+    ctx.drawImage(this.staticCv, 0, 0, ARENA_W, ARENA_H);
+    this.drawWorld(v, 1);
+  }
+
   private drawWorld(v: ViewState, alpha: number) {
     const ctx = this.ctx, sim = v.sim, lv = v.lv, T = this.time;
     // wires pad -> door, terminal links
@@ -562,15 +574,15 @@ export class CanvasRenderer {
     const maxT = Math.max(sim.loopLen, 480);
     const xOf = (tk: number) => X0 + (X1 - X0) * Math.min(1, tk / maxT);
     // second ticks
-    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = `700 13px ${FONT}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = `700 16px ${FONT}`;
     for (let s = 0; s <= maxT / 60; s++) {
       const x = xOf(s * 60);
-      ctx.fillStyle = 'rgba(159,223,255,0.25)'; ctx.fillRect(x, Y0 + 6, 1, H - 22);
-      ctx.fillStyle = s * 60 === 480 && maxT > 480 ? '#FFD166' : '#7FA8C9'; ctx.fillText(s + 's', x, Y0 + H - 16);
+      ctx.fillStyle = 'rgba(159,223,255,0.25)'; ctx.fillRect(x, Y0 + 6, 1, H - 25);
+      ctx.fillStyle = s * 60 === 480 && maxT > 480 ? '#FFD166' : '#8FB8D6'; ctx.fillText(s + 's', x, Y0 + H - 19);
     }
     // lanes
     const lanes = v.echoes.length + 1;
-    const laneH = Math.min(11, (H - 26) / lanes);
+    const laneH = Math.min(11, (H - 28) / lanes);
     const ly = (i: number) => Y0 + 6 + i * laneH;
     v.echoes.forEach((r, i) => {
       const col = ECHO_COLORS[i % ECHO_COLORS.length], info = this.echoInfo(r), y = ly(i);
@@ -580,13 +592,13 @@ export class CanvasRenderer {
       for (const [a, b] of info.act) { ctx.fillStyle = '#C4B5FD'; ctx.fillRect(xOf(a), y + 1, Math.max(2, xOf(b) - xOf(a)), laneH - 2); }
       for (const [tk, g] of info.trig) this.pin(xOf(tk), y, laneH, g === 'shield' ? '#C4B5FD' : G_COLORS[g], col);
       ctx.globalAlpha = 1;
-      ctx.fillStyle = col; ctx.font = `700 ${Math.min(13, laneH + 2)}px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText('E' + (i + 1), X0 - 8, y + laneH / 2);
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X0 - 14, y + laneH / 2, Math.min(5, laneH / 2), 0, Math.PI * 2); ctx.fill();
     });
     // live lane
     const y = ly(v.echoes.length);
     ctx.fillStyle = PLAYER_COLOR; ctx.fillRect(X0, y + laneH / 2 - 2, xOf(sim.t) - X0, 4);
     for (const tr of sim.triggers) this.pin(xOf(tr.t), y, laneH, G_COLORS[tr.g], PLAYER_COLOR);
-    ctx.fillStyle = PLAYER_COLOR; ctx.font = `700 ${Math.min(13, laneH + 2)}px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText('YOU', X0 - 8, y + laneH / 2);
+    ctx.fillStyle = PLAYER_COLOR; ctx.beginPath(); ctx.arc(X0 - 14, y + laneH / 2, Math.min(6, laneH / 2 + 1), 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
     // cursor
     const cx = xOf(v.rewind ? v.rewind.fromT * (1 - v.rewind.k) : sim.t);
     ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = '#00F5FF'; ctx.shadowBlur = 10; ctx.fillRect(cx - 1.5, Y0 + 3, 3, H - 20); ctx.shadowBlur = 0;

@@ -657,7 +657,7 @@ class Game {
         if (gm.unlock === 'sector1') action = Modals.btn({ id: 'lu_' + gm.id, label: `${t('locked')} · ${t('unlockSector1')}`, disabled: true, onClick: () => { } });
         else { action = Modals.btn({ id: 'lu_' + gm.id, label: t('unlock'), cost: gm.unlockCost, disabled: save.shards < gm.unlockCost, cls: 'primary', onClick: () => { } }); btns['lu_' + gm.id] = () => { if (save.shards >= gm.unlockCost) { save.shards -= gm.unlockCost; s.owned = true; writeSave(true); Audio.vault(); this.openLab(); } }; }
       } else if (lv >= MAX_LV) action = Modals.btn({ id: 'lu_' + gm.id, label: t('maxed'), disabled: true, onClick: () => { } });
-      else { const cost = gm.upgradeCost[lv - 1]; action = Modals.btn({ id: 'lu_' + gm.id, label: `${t('upgrade')} → ${t('level')}${lv + 1}`, cost, disabled: save.shards < cost, onClick: () => { } }); btns['lu_' + gm.id] = () => { if (save.shards >= cost) { save.shards -= cost; s.lv++; writeSave(true); Audio.vault(); this.openLab(); } }; }
+      else { const cost = gm.upgradeCost[lv - 1]; action = Modals.btn({ id: 'lu_' + gm.id, label: t('upgrade'), cost, disabled: save.shards < cost, onClick: () => { } }); btns['lu_' + gm.id] = () => { if (save.shards >= cost) { save.shards -= cost; s.lv++; writeSave(true); Audio.vault(); this.openLab(); } }; }
       html += `<div class="card"><div class="gi">${gadgetIcon(gm.id, 64)}</div><div class="nm">${t(('g_' + gm.id) as LocKey)}</div><div class="lv">${s.owned ? `${t('level')} ${lv}/${MAX_LV}` : t('locked')}</div><div class="ds">${t(('gd_' + gm.id) as LocKey)}</div>${stats}${action}</div>`;
     }
     html += `</div><div class="row2">${Modals.btn({ id: 'lClose', label: t('close'), onClick: () => { } })}</div>`;
