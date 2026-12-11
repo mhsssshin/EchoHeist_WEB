@@ -1,0 +1,68 @@
+# Echo Heist — 8-Second Loop
+
+A solo "co-op with yourself" time-loop stealth puzzle for the web (HTML5, TypeScript, Canvas 2D, CrazyGames SDK v3).
+Every loop lasts 8 seconds; when it ends (or you press Rewind) it becomes an **Echo** that replays your moves tick-for-tick
+while you play the next loop beside it. Hold doors, block lasers with a Prism Shield, stun drones, sync terminals, grab the vault.
+
+- 24 handcrafted chambers in 4 sectors + a Daily Seeded Vault (3 stages from the `YYYYMMDD` seed)
+- 4 gadgets (Phase Dash, Prism Shield, EMP Pulse, Holo-Lure) with a Gadget Lab (Cipher Shards)
+- 100% deterministic 60 Hz fixed-step simulation: identical at 30/60/144/165/240 Hz
+- English + Korean (auto from the CrazyGames locale), keyboard / mouse / touch
+
+## Play locally
+```bash
+npm install
+npm run dev            # http://localhost:5173
+```
+Controls: WASD / arrows move · Space or click = gadget · Q/Tab or 1–4 = switch gadget · R/E = rewind ·
+Z/Backspace = undo last echo · H = hint · P/Esc = pause · M = mute. Touch: left joystick, GADGET button, top-bar buttons.
+
+URL flags (development only, never set by the game): `?nosdk=1` skip the CrazyGames SDK, `?test=1` expose `window.__eh`
+test hooks and unlock all chambers, `?manual=1` frames advanced by tests, `?adfast=1` instant fake ads.
+
+## Build and release
+```bash
+npm run build          # tsc --noEmit + vite build -> dist/ (relative paths, base './')
+npm run release        # build + scripts/zip_release.mjs -> release/echo-heist-web-v1.0.0.zip
+```
+`zip_release.mjs` puts `index.html` at the zip root, rejects absolute asset paths and checks the CrazyGames limits
+(≤ 20 MB initial download, ≤ 1,500 files). Current build: 5 files, ~135 KB; zip ~51 KB.
+Upload that zip as the HTML5 build on the CrazyGames developer portal.
+
+## Tests
+```bash
+npm test               # node: 24-chamber solver (Lv1 + Lv4), daily vaults, frame-rate determinism, echo replay, mechanics
+npm run test:e2e       # headless Chromium vs dist/ (run `npm run build` first): 20 tests — onboarding, input, ads/adblock
+                       # fallbacks, equal-size reward buttons, 4 QA resolutions, save, SDK call log, locale, mute
+```
+Reports: `tests/sim-report.json`, `tests/e2e-report.json`; screenshots: `docs/screens/`. QA mapping: `docs/QA_CHECKLIST.md`.
+Playwright needs Chromium (`npx playwright install chromium`).
+
+## Store assets
+`store_assets/`: covers (1920×1080, 800×1200, 800×800), preview videos (1920×1080, 1080×1620) and `listing.md`
+(title, descriptions, controls, tags, category, submission settings).
+```bash
+npm run covers                                              # covers from a real in-game scene (scripts/cover_entry.ts)
+npm run build
+node scripts/record_preview.mjs c01 /tmp/eh_frames/c01      # also: c07, rep12 (real gameplay, manual clock + autopilot)
+node scripts/make_covers.mjs 1080 1620 /tmp/eh_port/cover_1080x1620.png && python3 scripts/portrait_cards.py
+scripts/encode_preview.sh landscape /tmp/eh_frames store_assets/preview_landscape_1920x1080.mp4
+scripts/encode_preview.sh portrait  /tmp/eh_frames store_assets/preview_portrait_1080x1620.mp4
+```
+
+## Structure
+```
+index.html                 SDK v3 script tag + DOM HUD/modals shell
+src/main.ts                Game: screens, HUD, modals, ads flow, save, daily vault, master replay, test hooks
+src/core/                  Engine (60 Hz FixedStepper, letterboxed 16:9 stage), InputManager, AudioManager (Web Audio SFX), SaveManager
+src/game/Simulation.ts     deterministic tick simulation: movement, pads/doors, lasers + shields, drones/FOV, EMP, lure, terminals, bridges, relays
+src/game/EchoRecorder.ts   loop recording, rewind, undo, out-of-loops, overclock
+src/game/level.ts          ASCII map -> chamber schema;  data/chambers.ts (24 chambers + solutions), gadgets.ts, locales.ts
+src/game/Bot.ts            ScriptDriver for verified solutions (tests, attract mode, preview recording)
+src/game/DailyGenerator.ts seeded daily vault generator (bot-verified)
+src/sdk/CrazyGamesAdapter.ts SDK v3 wrapper with stub/fallbacks (ads, data, settings, locale, happytime)
+src/ui/                    CanvasRenderer (arena, echoes, timeline, FX), ModalManager
+scripts/                   zip_release, covers, preview recording/encoding
+tests/                     simulation suite, e2e suite, static server
+```
+Save key: `echo_heist_save_v1` (via `SDK.data`, localStorage fallback).
