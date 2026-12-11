@@ -85,7 +85,7 @@ async function main() {
   for (let y = oy % (64 * k); y < H; y += 64 * k) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   r.renderArena(v, k, ox, oy, 0.2);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (portrait) { // melt the arena's top edge into the background behind the title (no hard band)
+  if (portrait || square) { // melt the arena's top edge into the background behind the title (no hard band)
     const tf = ctx.createLinearGradient(0, 0, 0, oy + 330 * k);
     tf.addColorStop(0, '#050d22'); tf.addColorStop(Math.min(0.9, (oy + 40) / (oy + 330 * k)), 'rgba(5,13,34,0.85)'); tf.addColorStop(1, 'rgba(5,13,34,0)');
     ctx.fillStyle = tf; ctx.fillRect(0, 0, W, oy + 330 * k);
