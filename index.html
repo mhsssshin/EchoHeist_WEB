@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- CrazyGames HTML5 SDK v3: loaded first, before any game code (PRD §8.1) -->
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>Echo Heist — 8-Second Loop</title>
+  <meta name="description" content="Every 8 seconds time rewinds and your past self stays behind as an Echo. Team up with your own echoes to crack 24 security vaults." />
+</head>
+<body>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="touchZone" class="hidden"></div>
+    <div id="joy" class="hidden"><div id="joyKnob"></div></div>
+
+    <div id="hudBtns" class="hidden">
+      <button id="bHint" class="hb icon" aria-label="Hint">?</button>
+      <button id="bUndo" class="hb"><span class="k">Z</span><span id="tUndo">UNDO</span></button>
+      <button id="bRewind" class="hb rw"><span class="k">R</span><span id="tRewind">REWIND</span></button>
+      <button id="bMute" class="hb icon" aria-label="Mute"></button>
+      <button id="bPause" class="hb icon" aria-label="Pause"><i class="i-pause"></i></button>
+    </div>
+
+    <div id="gadgetPanel" class="hidden">
+      <div id="gIcon"></div>
+      <div class="gtxt"><div id="gName"></div><div id="gKeys"></div></div>
+      <div id="gCd"></div>
+    </div>
+    <button id="bGadget" class="hidden"><div id="bgIcon"></div><span id="bgTxt">GADGET</span></button>
+    <button id="bSwap" class="hidden">⇄</button>
+
+    <div id="title" class="hidden">
+      <div class="logo"><span class="l1">ECHO</span><span class="l2">HEIST</span></div>
+      <div id="tSub" class="sub">8-SECOND LOOP</div>
+      <button id="bPlay" class="btn primary big">PLAY</button>
+      <div class="row">
+        <button id="bChambers" class="btn">CHAMBERS</button>
+        <button id="bDaily" class="btn">DAILY VAULT</button>
+        <button id="bLab" class="btn">GADGET LAB</button>
+      </div>
+      <div id="titleShards" class="shards"></div>
+      <button id="bTitleMute" class="hb icon corner" aria-label="Mute"></button>
+    </div>
+
+    <div id="modal" class="hidden"><div id="sheet" class="sheet"></div></div>
+    <div id="toast"></div>
+    <div id="adBlocker" class="hidden"><div class="spinner"></div></div>
+    <div id="resume" class="hidden"><div class="resumeBox" id="resumeTxt">TAP TO RESUME</div></div>
+    <div id="loading"><div class="ld-logo">ECHO <b>HEIST</b></div><div class="lbar"><div id="lbarFill"></div></div></div>
+  </div>
+  <div id="rotate" class="hidden"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
