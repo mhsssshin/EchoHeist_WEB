@@ -8,7 +8,7 @@ mkdirSync('store_assets', { recursive: true }); mkdirSync('tests/.cache/cover', 
 await build({ entryPoints: ['scripts/cover_entry.ts'], bundle: true, format: 'iife', outdir: 'tests/.cache/cover', loader: { '.woff2': 'file' }, assetNames: '[name]', logLevel: 'error' });
 writeFileSync('tests/.cache/cover/index.html', '<html><body style="margin:0;background:#000"><canvas id="c"></canvas><script src="cover_entry.js"></script></body></html>');
 const srv = await serve('tests/.cache/cover', 4399);
-const b = await chromium.launch();
+const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const args = process.argv.slice(2);
 const sizes = args.length >= 3 ? [[args[2], +args[0], +args[1]]] : [
   ['store_assets/cover_landscape_1920x1080.png', 1920, 1080],

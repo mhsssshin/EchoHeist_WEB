@@ -9,6 +9,22 @@ while you play the next loop beside it. Hold doors, block lasers with a Prism Sh
 - 100% deterministic 60 Hz fixed-step simulation: identical at 30/60/144/165/240 Hz
 - English + Korean (auto from the CrazyGames locale), keyboard / mouse / touch
 
+## v1.1 art & polish pass
+
+![Gameplay](docs/screens/gameplay_c24_v11.png)
+
+- **Characters**: top-down heist agent sprite (helmet visor, shoulder pads, backpack) for the
+  player; echoes render as tinted holograms with scanlines and numbered badges.
+- **Arena**: beveled deck plates with vents/hatches, raised armoured walls with front faces
+  and cast shadows, hazard-striped pit lips, ambient light pools, laser emitter housings.
+- **Drones**: quad-rotor chassis with spinning rotors and a glowing sensor eye (yellow /
+  red when seeing / green when lured / grey when stunned).
+- **FX**: additive glows on pads, lasers, the exit and characters; streak sparks; popping
+  float text; "VAULT SECURED" stinger and an escape arrow toward the exit while carrying.
+- **UI**: metallic gradient logo with glitch, chamfered glossy buttons, panels and cards.
+- **Music**: generative stealth groove (`src/core/Music.ts`) with reverb; menu bed vs. heist
+  groove, and tension rises when a drone spots you or the loop is about to run out.
+
 ## Play locally
 ```bash
 npm install

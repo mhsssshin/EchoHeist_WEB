@@ -1,7 +1,30 @@
 // Web Audio synth SFX (no audio files): blips, doors, EMP, the reverse-tape rewind sweep,
 // the Prism Shield energy hum, an ambient pad and the loop's second ticks.
 // Mute sources: the user's toggle, the CrazyGames muteAudio setting and ads (adStarted).
+import { Music, makeImpulse, type SongSpec } from './Music';
 type Wave = OscillatorType;
+
+/** Stealth groove: D minor, 104 bpm, muted plucks over a dark pad. */
+const SONG_HEIST: SongSpec = {
+  bpm: 104,
+  chords: [
+    [50, 53, 57, 62],
+    [46, 50, 53, 58],
+    [43, 46, 50, 55],
+    [45, 49, 52, 57],
+  ],
+  kick: 'x-----x---x-----',
+  snare: '----x-------x---',
+  hat: '--x---x---x---xx',
+  bass: '0..0..0.0..0..2.',
+  arp: '0.2.1.3.0.2.1.32',
+  arpOctave: 12,
+  padType: 'sawtooth',
+  arpType: 'triangle',
+  bassType: 'square',
+  padCutoff: 1100,
+};
+const SONG_MENU: SongSpec = { ...SONG_HEIST, bpm: 84, arp: '0...2...1...3...' };
 
 class AudioManager {
   ctx: AudioContext | null = null;
@@ -11,7 +34,9 @@ class AudioManager {
   private noiseBuf: AudioBuffer | null = null;
   private rewindBuf: AudioBuffer | null = null;
   private hum: { o1: OscillatorNode; o2: OscillatorNode; g: GainNode; f: BiquadFilterNode } | null = null;
-  private padNode: { g: GainNode; nodes: AudioScheduledSourceNode[] } | null = null;
+  private seq: Music | null = null;
+  private mode: 'menu' | 'play' = 'menu';
+  private musicOn = false;
   userMuted = false;
   sdkMuted = false;
   adMuted = false;
@@ -28,6 +53,7 @@ class AudioManager {
       this.musicBus = this.ctx.createGain(); this.musicBus.gain.value = 0.22; this.musicBus.connect(this.master);
       this.applyMute();
       this.buildBuffers();
+      if (this.musicOn) this.music(true);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => { });
   }
@@ -138,27 +164,38 @@ class AudioManager {
       this.hum.f.frequency.setTargetAtTime(800 + Math.random() * 600, c.currentTime, 0.03);
     }
   }
-  /** Quiet ambient pad under menus and play. */
+  /** Generative soundtrack (menu bed / in-heist groove). */
   music(on: boolean) {
+    this.musicOn = on;
     if (!this.ctx) return;
-    const c = this.ctx;
-    if (on && !this.padNode) {
-      const g = c.createGain(); g.gain.value = 0; g.connect(this.musicBus);
-      const nodes: AudioScheduledSourceNode[] = [];
-      [55, 82.41, 110, 164.81].forEach((fq, i) => {
-        const o = c.createOscillator(); o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.value = fq;
-        const lfo = c.createOscillator(); lfo.frequency.value = 0.07 + i * 0.03;
-        const lg = c.createGain(); lg.gain.value = 0.25; lfo.connect(lg);
-        const og = c.createGain(); og.gain.value = 0.3; lg.connect(og.gain);
-        o.connect(og); og.connect(g); o.start(); lfo.start(); nodes.push(o, lfo);
-      });
-      g.gain.setTargetAtTime(0.6, c.currentTime, 1.2);
-      this.padNode = { g, nodes };
-    } else if (!on && this.padNode) {
-      const p = this.padNode; this.padNode = null;
-      p.g.gain.setTargetAtTime(0, c.currentTime, 0.3);
-      setTimeout(() => p.nodes.forEach(n => { try { n.stop(); } catch { /* */ } }), 1500);
+    if (!this.seq) {
+      const c = this.ctx;
+      const verb = c.createConvolver(); verb.buffer = makeImpulse(c, 2.4, 2.6);
+      const vin = c.createGain(); vin.connect(verb);
+      const vout = c.createGain(); vout.gain.value = 0.5; verb.connect(vout); vout.connect(this.musicBus);
+      const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3;
+      comp.connect(this.musicBus);
+      if (!this.noiseBuf) this.buildBuffers();
+      this.seq = new Music(c, comp, vin, this.noiseBuf!);
+      this.seq.setVolume(1.9);
     }
+    if (on) this.applyMode(); else this.seq.stop();
+  }
+  setMusicMode(mode: 'menu' | 'play') {
+    if (this.mode === mode) return;
+    this.mode = mode;
+    if (this.musicOn) this.applyMode();
+  }
+  private applyMode() {
+    if (!this.seq) return;
+    if (this.mode === 'play') { this.seq.play(SONG_HEIST); this.seq.setIntensity(0.8); }
+    else { this.seq.play(SONG_MENU); this.seq.setIntensity(0.3); }
+  }
+  /** 0..1: drone alerts / last seconds of the loop */
+  setTension(v: number) {
+    if (!this.seq) return;
+    this.seq.setDanger(v);
+    if (this.mode === 'play') this.seq.setIntensity(v > 0.45 ? 1 : 0.8);
   }
 }
 

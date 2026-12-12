@@ -2,7 +2,7 @@
 // unsupported locales fall back to English; the pause menu can override it.
 const EN = {
   title: 'ECHO HEIST', subtitle: '8-SECOND LOOP', play: 'PLAY', continue: 'CONTINUE', chambers: 'CHAMBERS', lab: 'GADGET LAB', daily: 'DAILY VAULT',
-  loop: 'LOOP', of: '/', chamber: 'CHAMBER', sector: 'SECTOR', rewind: 'REWIND', undo: 'UNDO', pause: 'PAUSED', resume: 'RESUME',
+  loop: 'LOOP', of: '/', chamber: 'CHAMBER', sector: 'SECTOR', rewind: 'REWIND', secured: 'VAULT SECURED', escape: 'ESCAPE!', undo: 'UNDO', pause: 'PAUSED', resume: 'RESUME',
   restart: 'RESTART CHAMBER', retryLoop: 'RETRY LOOP', undoEcho: 'UNDO LAST ECHO', menu: 'MAIN MENU', sound: 'SOUND', on: 'ON', off: 'OFF', language: 'LANGUAGE',
   ready: 'MOVE TO START', go: 'GO', lbl1: '1. STAND ON PAD', lbl2: '2. YOUR ECHO HOLDS IT — GRAB VAULT!',
   detected: 'DETECTED', zapped: 'ZAPPED', fell: 'FELL', retrying: 'LOOP RESTART',
@@ -25,7 +25,7 @@ const EN = {
 export type LocKey = keyof typeof EN;
 const KO: Partial<Record<LocKey, string>> = {
   subtitle: '8초 루프', play: '플레이', continue: '계속하기', chambers: '챔버', lab: '가젯 랩', daily: '데일리 볼트',
-  loop: '루프', chamber: '챔버', sector: '섹터', rewind: '되감기', undo: '취소', pause: '일시정지', resume: '계속',
+  loop: '루프', chamber: '챔버', sector: '섹터', rewind: '되감기', secured: '금고 확보', escape: '탈출!', undo: '취소', pause: '일시정지', resume: '계속',
   restart: '챔버 재시작', retryLoop: '루프 다시', undoEcho: '마지막 에코 삭제', menu: '메인 메뉴', sound: '사운드', on: '켜짐', off: '꺼짐', language: '언어',
   ready: '움직이면 시작', go: '시작', lbl1: '1. 발판 위에 서기', lbl2: '2. 에코가 문을 연다 — 볼트 회수!',
   detected: '발각됨', zapped: '레이저 피격', fell: '추락', retrying: '루프 재시작',

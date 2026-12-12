@@ -100,6 +100,7 @@ class Game {
     $('titleShards').textContent = `◆ ${save.shards}`;
     $('bPlay').textContent = Object.keys(save.cleared).length ? t('continue') : t('play');
     this.refreshHudVisibility();
+    Audio.setMusicMode('menu');
     Audio.music(true);
   }
 
@@ -124,6 +125,7 @@ class Game {
     Input.clearLatches();
     this.refreshHudVisibility();
     this.lastSecond = -1;
+    Audio.setMusicMode('play');
   }
 
   // ───────────────────────── fixed tick (60 Hz)
@@ -160,6 +162,11 @@ class Game {
     if (ph === 'dead') { Audio.death(); this.fxDeath = { k: 0, cause: before.cause }; return; }
     if (ph === 'clear') { Audio.clear(); this.fxClear = { k: 0, hitstop: 0.05 }; return; }
     if (ph === 'running') {
+      let tension = 0;
+      for (const d of before.drones) tension = Math.max(tension, d.seeing ? 1 : Math.min(1, d.alert));
+      const left = before.loopLen - before.t;
+      if (left < 150) tension = Math.max(tension, 0.6 * (1 - left / 150));
+      Audio.setTension(tension);
       const sec = Math.floor(before.t / 60);
       if (sec !== this.lastSecond) { this.lastSecond = sec; if (before.t > 0) Audio.tick(before.loopLen - before.t <= 180); }
     }
