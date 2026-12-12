@@ -21,6 +21,24 @@ const EN = {
   keysHelp: 'MOVE WASD/↑↓←→ · GADGET SPACE · REWIND R · UNDO Z · SWAP Q', gadget: 'GADGET', swap: 'SWAP',
   stars: 'STARS', best: 'BEST', newBest: 'NEW BEST', firstClear: 'FIRST CLEAR', hintUsed: 'Hint',
   s1: 'Glass Corridor', s2: 'Prism Grid', s3: 'Drone Foundry', s4: 'Omega Core',
+  // v1.2 onboarding / objectives
+  echoesActive: '{n} ECHO REPLAYING', objVault: 'GRAB THE VAULT', objExit: 'ESCAPE THROUGH THE EXIT', parN: 'PAR {n} LOOPS',
+  tut1a: 'MOVE TO START — THE 8 s LOOP BEGINS', tut1b: 'STEP ON THE PAD — IT OPENS THE DOOR', tut1c: 'NOW PRESS REWIND [R]', tut1cT: 'NOW TAP REWIND',
+  tut1d: 'YOUR ECHO HOLDS THE DOOR — GRAB THE VAULT', tut2: 'EACH LOOP ADDS AN ECHO — CHAIN THE PADS',
+  tutLast: 'LAST LOOP — USE YOUR ECHOES', howTo1: 'ACT FOR 8 SECONDS', howTo2: 'REWIND', howTo3: 'TEAM UP WITH YOUR ECHOES', newTag: 'NEW',
+  tip1h: 'TIME LOOP', tip1b: 'Every loop lasts 8 s. REWIND turns your run into an Echo that repeats it exactly.',
+  tip2h: 'MORE ECHOES', tip2b: 'Each loop adds another Echo. Chain them: one holds a pad while the next walks on.',
+  tip3h: 'LASERS', tip3b: 'Touching a beam zaps you. A faint dashed beam is OFF: blinking lasers keep the same rhythm every loop.',
+  tip4h: 'INVERTED DOOR', tip4b: 'This door is OPEN until its pad is pressed. A shut door also blocks lasers.',
+  tip5h: 'PHASE DASH', tip5b: 'SPACE / GADGET dashes forward. Slip past the blinking laser while it is off.',
+  tip7h: 'PRISM SHIELD', tip7b: 'Blocks lasers in front of you. An Echo keeps its shield up exactly where you raised it.',
+  tip10h: 'ALL-PADS DOOR', tip10b: 'The counter (0/2) shows it: every linked pad must be held at the same time.',
+  tip13h: 'DRONES + EMP', tip13b: 'Stay out of the yellow cone: red means you are seen. EMP freezes every drone in range.',
+  tip14h: 'GHOST STEP', tip14b: 'Drones cannot see you mid-dash. Swap gadgets with Q (or the swap button).',
+  tip15h: 'SYNC TERMINALS', tip15b: 'Two bodies must stand on both terminals at once for a moment.',
+  tip16h: 'HOLO-LURE', tip16b: 'A sound pulse: nearby drones turn and stare at it. Sneak behind them.',
+  tip19h: 'PHASE BRIDGE', tip19b: 'Stand on the switch to raise the bridge over the pit. It fades soon after you step off.',
+  tip20h: 'CHRONO RELAY', tip20b: 'Grab +3s to stretch this loop to 11 seconds.',
 };
 export type LocKey = keyof typeof EN;
 const KO: Partial<Record<LocKey, string>> = {
@@ -44,6 +62,24 @@ const KO: Partial<Record<LocKey, string>> = {
   keysHelp: '이동 WASD/방향키 · 가젯 SPACE · 되감기 R · 취소 Z · 교체 Q', gadget: '가젯', swap: '교체',
   stars: '별', best: '최고', newBest: '신기록', firstClear: '첫 클리어', hintUsed: '힌트',
   s1: '유리 회랑', s2: '프리즘 그리드', s3: '드론 주조소', s4: '오메가 코어',
+  // v1.2
+  echoesActive: '에코 {n}명 재생 중', objVault: '금고를 획득하세요', objExit: '출구로 탈출하세요', parN: '기준 {n}루프',
+  tut1a: '움직이면 8초 루프가 시작됩니다', tut1b: '발판을 밟으면 문이 열립니다', tut1c: '이제 되감기 [R]를 누르세요', tut1cT: '이제 되감기를 누르세요',
+  tut1d: '에코가 문을 잡고 있어요 — 금고를 획득!', tut2: '루프마다 에코가 늘어요 — 발판을 이어가세요',
+  tutLast: '마지막 루프 — 에코를 활용하세요', howTo1: '8초 동안 행동', howTo2: '되감기', howTo3: '에코와 협동', newTag: 'NEW',
+  tip1h: '타임 루프', tip1b: '루프는 8초. 되감기하면 방금 플레이가 에코가 되어 똑같이 반복합니다.',
+  tip2h: '에코 늘리기', tip2b: '루프마다 에코가 하나씩 늘어요. 한 명이 발판을 잡는 동안 다음 에코가 전진!',
+  tip3h: '레이저', tip3b: '빔에 닿으면 감전. 흐린 점선은 꺼진 상태 — 깜빡이는 레이저는 매 루프 같은 리듬입니다.',
+  tip4h: '반전 문', tip4b: '발판을 밟기 전까지 열려 있는 문. 닫힌 문은 레이저도 막습니다.',
+  tip5h: '페이즈 대시', tip5b: 'SPACE / 가젯으로 돌진. 깜빡이는 레이저가 꺼진 틈에 통과하세요.',
+  tip7h: '프리즘 실드', tip7b: '앞쪽 레이저를 막습니다. 에코는 당신이 든 그 자리에서 실드를 유지합니다.',
+  tip10h: '전원 발판 문', tip10b: '카운터(0/2)가 표시됩니다. 연결된 발판을 동시에 모두 밟아야 열립니다.',
+  tip13h: '드론 + EMP', tip13b: '노란 시야를 피하세요 — 빨간색은 발각. EMP는 범위 안 드론을 정지시킵니다.',
+  tip14h: '고스트 스텝', tip14b: '대시 중엔 드론이 보지 못합니다. Q(또는 교체 버튼)로 가젯을 바꾸세요.',
+  tip15h: '동기 터미널', tip15b: '두 명이 두 터미널 위에 동시에 잠시 서 있어야 합니다.',
+  tip16h: '홀로 루어', tip16b: '소리 파동: 주변 드론이 돌아서 그곳을 바라봅니다. 뒤로 몰래 지나가세요.',
+  tip19h: '페이즈 브리지', tip19b: '스위치를 밟으면 구덩이 위에 다리가 생깁니다. 내려오면 곧 사라져요.',
+  tip20h: '크로노 릴레이', tip20b: '+3초를 획득하면 이번 루프가 11초로 늘어납니다.',
 };
 
 let lang: 'en' | 'ko' = 'en';

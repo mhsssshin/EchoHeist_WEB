@@ -150,3 +150,24 @@ button:focus-visible { outline: 3px solid var(--cy); outline-offset: 2px; }
 .ch.next { animation: pulse 1.2s ease-in-out infinite; }
 .card { background: radial-gradient(ellipse at 50% 0%, rgba(0, 245, 255, 0.12), transparent 60%), linear-gradient(180deg, rgba(16, 36, 76, 0.97), rgba(6, 16, 38, 0.97)); }
 .card .gi { filter: drop-shadow(0 0 8px rgba(0, 245, 255, 0.6)); }
+
+/* ===== v1.2 quality pass ===== */
+.howto { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 22px; background: rgba(3, 10, 26, 0.82); border: 1px solid rgba(79, 216, 255, 0.35); clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); white-space: nowrap; }
+.howto .hs { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; color: #DDF4FF; letter-spacing: 1px; }
+.howto b { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; color: #021226; }
+.howto .n1 { background: #00F5FF; } .howto .n2 { background: #FFB020; } .howto .n3 { background: #3B82F6; color: #fff; }
+.howto i { width: 22px; height: 2px; background: rgba(159, 223, 255, 0.5); position: relative; }
+.howto i::after { content: ""; position: absolute; right: -2px; top: -4px; border: 5px solid transparent; border-left: 7px solid rgba(159, 223, 255, 0.7); border-right: 0; }
+#bPlay { margin-top: 120px; }
+#modal:not(.hidden) .sheet { animation: sheetIn 0.22s cubic-bezier(0.2, 1.4, 0.4, 1); }
+#modal:not(.hidden) { animation: fadeIn 0.18s ease-out; }
+@keyframes sheetIn { 0% { transform: scale(0.86) translateY(16px); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.stats b.count { font-variant-numeric: tabular-nums; }
+.sheet h1.clear { font-size: 52px; color: #7CFFB2; text-shadow: 0 0 24px rgba(124, 255, 178, 0.7); }
+.newbest { display: inline-block; margin: 2px 0 6px; padding: 4px 14px; font-size: 18px; font-weight: 700; color: #021226; background: #FFD166; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); animation: starpop 0.4s ease-out 0.9s both; }
+
+.sector.s1 { --sc: #00F5FF; } .sector.s2 { --sc: #C4B5FD; } .sector.s3 { --sc: #FFB020; } .sector.s4 { --sc: #FF4D6D; }
+.sector .sname { border-left: 4px solid var(--sc); padding-left: 10px; color: var(--sc); }
+.sector .ch:not(.locked) { border-color: color-mix(in srgb, var(--sc) 55%, transparent); }
+.sector .ch.next { border-color: var(--sc); }

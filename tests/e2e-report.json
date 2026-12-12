@@ -2,121 +2,127 @@
  "E1": {
   "pass": true,
   "detail": "calls=loadingStart,init:stub,loadingStop,gameplayStart title→play chamber 1, errors=0",
-  "ms": 1479,
-  "at": "2026-12-12T03:11:24.168Z"
+  "ms": 1314,
+  "at": "2026-12-12T16:12:21.235Z"
  },
  "E2": {
   "pass": true,
   "detail": "onPad=true door=true loop2=2/echoes=1 result=true save={\"1\":{\"stars\":3,\"bestLoops\":2,\"bestTicks\":254}} shards=50",
-  "ms": 2177,
-  "at": "2026-12-12T03:11:26.346Z"
+  "ms": 2822,
+  "at": "2026-12-12T16:12:24.058Z"
  },
  "E3": {
   "pass": true,
   "detail": "preventDefault=true,true,true,true,true,true,true scroll=0,0,true",
-  "ms": 545,
-  "at": "2026-12-12T03:11:26.892Z"
+  "ms": 649,
+  "at": "2026-12-12T16:12:24.708Z"
  },
  "E4": {
   "pass": true,
   "detail": "died=true phase dead->ready echoes=1 loop=2",
-  "ms": 877,
-  "at": "2026-12-12T03:11:27.770Z"
+  "ms": 1789,
+  "at": "2026-12-12T16:12:26.497Z"
  },
  "E5": {
   "pass": true,
   "detail": "modal=hint equal size 409x64 vs 409x64 adLabel=true spinner=true playingDuringAd=false hintShown=true shards=120",
-  "ms": 1679,
-  "at": "2026-12-12T03:11:29.449Z"
+  "ms": 2632,
+  "at": "2026-12-12T16:12:29.129Z"
  },
  "E6": {
   "pass": true,
   "detail": "modal=out sizes=268x64 268x64 268x64 409x64 409x64 overclock max=4 midgame before/after NEXT=0/0 now chamber 2",
-  "ms": 1918,
-  "at": "2026-12-12T03:11:31.368Z"
+  "ms": 3146,
+  "at": "2026-12-12T16:12:32.275Z"
  },
  "E8": {
   "pass": true,
   "detail": "after adError modal=hint note=\"Ad unavailable — try again later\" spinner hidden=true, game resumes phase=running",
-  "ms": 1075,
-  "at": "2026-12-12T03:12:07.770Z"
+  "ms": 1592,
+  "at": "2026-12-12T16:13:15.347Z"
  },
  "E7": {
   "pass": true,
   "detail": "midgame per NEXT (chamber:count) 1:0 2:1 3:0 4:0 5:1 6:0; gaps=2,3; pause/settings/lab ads=0",
-  "ms": 35324,
-  "at": "2026-12-12T03:12:06.693Z"
+  "ms": 41478,
+  "at": "2026-12-12T16:13:13.754Z"
  },
  "E9": {
   "pass": true,
   "detail": "ad button disabled=true note=\"Ad unavailable — try again later\" next chamber 3 without midgame call",
-  "ms": 1055,
-  "at": "2026-12-12T03:12:08.825Z"
+  "ms": 2404,
+  "at": "2026-12-12T16:13:17.751Z"
  },
  "E10": {
   "pass": true,
   "detail": "calls=loadingStart,loadingStop,requestAd:midgame,adError:other -> chamber 2",
-  "ms": 1075,
-  "at": "2026-12-12T03:12:09.901Z"
+  "ms": 1962,
+  "at": "2026-12-12T16:13:19.713Z"
  },
  "E11": {
   "pass": true,
   "detail": "ko-KR -> 플레이,ko ; fr-FR -> PLAY,en",
-  "ms": 602,
-  "at": "2026-12-12T03:12:10.504Z"
+  "ms": 660,
+  "at": "2026-12-12T16:13:20.373Z"
  },
  "E12": {
   "pass": true,
   "detail": "HUD mute=true, pause toggle -> false, saved=false, SDK muteAudio -> true",
-  "ms": 910,
-  "at": "2026-12-12T03:12:11.415Z"
+  "ms": 1519,
+  "at": "2026-12-12T16:13:21.893Z"
  },
  "E13": {
   "pass": true,
-  "detail": "controls inside 800x450=true joystick moved x 224->412.0208116545266 gadget triggers=1 gadget btn 93px",
-  "ms": 792,
-  "at": "2026-12-12T03:12:12.207Z"
+  "detail": "controls inside 800x450=true joystick moved x 224->417.01560874089495 gadget triggers=1 gadget btn 93px",
+  "ms": 1204,
+  "at": "2026-12-12T16:13:23.098Z"
  },
  "E15": {
   "pass": true,
   "detail": "screen=replay replay tick 152/297 -> back to result (result), final loop 297 ticks",
-  "ms": 997,
-  "at": "2026-12-12T03:12:18.217Z"
+  "ms": 2529,
+  "at": "2026-12-12T16:13:36.064Z"
  },
  "E16": {
   "pass": true,
-  "detail": "stages=true,true,true shards=60 streak=1 date=20261212",
-  "ms": 3563,
-  "at": "2026-12-12T03:12:21.781Z"
+  "detail": "stages=true,true,true shards=60 streak=1 date=20261213",
+  "ms": 4709,
+  "at": "2026-12-12T16:13:40.773Z"
  },
  "E17": {
   "pass": true,
   "detail": "after unlock EMP(250)+dash Lv2(150): shards=600 emp=true dash lv=2; shield after S1 clear=true",
-  "ms": 1176,
-  "at": "2026-12-12T03:12:22.958Z"
+  "ms": 2169,
+  "at": "2026-12-12T16:13:42.943Z"
  },
  "E18": {
   "pass": true,
   "detail": "blur -> modal=pause playing=false t frozen 10==10; resume playing=true",
-  "ms": 491,
-  "at": "2026-12-12T03:12:23.450Z"
+  "ms": 969,
+  "at": "2026-12-12T16:13:43.912Z"
  },
  "E19": {
   "pass": true,
-  "detail": "files=5 size=154.4KB nonRelative= externalUrls= fullscreen=false anchors=false cssUrls=",
-  "ms": 12,
-  "at": "2026-12-12T03:12:23.462Z"
+  "detail": "files=5 size=173.5KB nonRelative= externalUrls= fullscreen=false anchors=false cssUrls=",
+  "ms": 10,
+  "at": "2026-12-12T16:13:43.923Z"
  },
  "E20": {
   "pass": true,
   "detail": "env=local adBusy after rewarded=false calls=loadingStart,init:local,data.getItem,loadingStop,gameplayStart,gameplayStop,requestAd:rewarded,adStarted,adFinished,gameplayStart,gameplayStop,gameplayStart,gameplayStop",
-  "ms": 5715,
-  "at": "2026-12-12T03:12:29.178Z"
+  "ms": 6359,
+  "at": "2026-12-12T16:13:51.781Z"
  },
  "E14": {
   "pass": true,
   "detail": "821x462:ok(scale 0.641, timeline end 686 <= panel 692, lab scroll=false) 907x510:ok(scale 0.708, timeline end 758 <= panel 765, lab scroll=false) 1920x1080:ok(scale 1.500, timeline end 1605 <= panel 1620, lab scroll=false) 800x450:ok(scale 0.625, timeline end 668 <= panel 675, lab scroll=false)",
-  "ms": 5012,
-  "at": "2026-12-12T03:12:17.219Z"
+  "ms": 10437,
+  "at": "2026-12-12T16:13:33.535Z"
+ },
+ "E21": {
+  "pass": true,
+  "detail": "steps=MOVE TO START — THE 8 s LOOP BEGINS | STEP ON THE PAD — IT OPENS THE DOOR | NOW PRESS REWIND [R] | YOUR ECHO HOLDS THE DOOR — GRAB THE VAULT intro=01  FIRST ECHO/NEW · TIME LOOP gone=true tip3=NEW · LASERS tip6=undefined",
+  "ms": 1497,
+  "at": "2026-12-12T16:13:45.421Z"
  }
 }

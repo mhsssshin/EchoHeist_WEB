@@ -16,6 +16,7 @@ Each run lasts just **8 seconds**. When time runs out, or when you press Rewind,
 - **Four gadgets:** Phase Dash, Prism Shield (blocks lasers), EMP Pulse (stuns drones) and Holo-Lure (distracts them). Unlock and upgrade them in the Gadget Lab with Cipher Shards.
 - **24 handcrafted chambers** in four sectors: Glass Corridor, Prism Grid, Drone Foundry and Omega Core. Clear each with as few loops as possible for three stars.
 - **Daily Seeded Vault:** a fresh three-stage vault every day, the same for every player, with a streak reward.
+- **Learn by playing:** Chamber 01 guides you one step at a time, and every new security system gets a one-line tip the first time you meet it. Dotted lines show where each echo is about to walk.
 - **No frustration:** getting caught only restarts the current loop (your echoes stay), Undo removes your last echo, and a bottom timeline shows exactly when each echo acts.
 - **Master Replay:** after a clear, watch the whole crew pull off the heist together.
 
@@ -66,10 +67,10 @@ The covers show only the game title over a real in-game scene drawn by the game'
 ## Preview videos (in this folder)
 | File | Size | Content |
 |---|---|---|
-| preview_landscape_1920x1080.mp4 | 1920×1080, 21.0 s, 30 fps, H.264, no audio, 6.6 MB | Cover → Chamber 01: loop 1 stands on the pad, rewind, the echo holds the door while the player grabs the vault → Chamber 07: an echo's Prism Shield blocks the laser while the player runs the corridor → Chamber 12 Master Replay: four echoes clear the vault together → cover |
-| preview_portrait_1080x1620.mp4 | 1080×1620 (2:3), 21.1 s, 30 fps, H.264, no audio, 4.1 MB | Same scenes in a portrait card: title on top, the full gameplay view (HUD included, nothing cropped) in the middle, a caption per scene below |
+| preview_landscape_1920x1080.mp4 | 1920×1080, 21.1 s, 30 fps, H.264, no audio, 7.3 MB | Cover → Chamber 01: loop 1 stands on the pad, rewind, the echo holds the door while the player grabs the vault → Chamber 07: an echo's Prism Shield blocks the laser while the player runs the corridor → Chamber 12 Master Replay: four echoes clear the vault together → cover |
+| preview_portrait_1080x1620.mp4 | 1080×1620 (2:3), 20.9 s, 30 fps, H.264, no audio, 4.5 MB | Same scenes in a portrait card: title on top, the full gameplay view (HUD included, nothing cropped) in the middle, a caption per scene below |
 
 All footage is real gameplay from the production build in real time, driven through each chamber's verified solution; setup loops are skipped while the recorder is paused. Regenerate with `npm run build && npm run store_assets` (covers: `npm run covers`).
 
 ## Upload file
-`release/echo-heist-web-v1.1.0.zip` (57.5 KB, 5 files, `index.html` at the zip root, relative asset paths). Build it again with `npm run release`.
+`release/echo-heist-web-v1.2.0.zip` (64.2 KB, 5 files, `index.html` at the zip root, relative asset paths). Build it again with `npm run release`.

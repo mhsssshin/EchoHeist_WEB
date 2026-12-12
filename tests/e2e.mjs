@@ -36,7 +36,8 @@ async function holdFor(p, key, frames) { await p.keyboard.down(key); await F(p, 
 async function framesUntil(p, pred, max = 3000, step = 15) { for (let i = 0; i < max; i += step) { await F(p, step); if (await p.evaluate(pred)) return true; } return false; }
 async function autoClear(p, id) { await p.evaluate((id) => { window.__eh.autopilot(true, 3); window.__eh.start(id); }, id); const ok = await framesUntil(p, () => window.__eh.state().modal === 'result', 6000, 30); await p.evaluate(() => window.__eh.autopilot(false)); return ok; }
 async function click(p, sel) { await p.click(sel); await F(p, 2); }
-const rect = (p, sel) => p.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, vis: getComputedStyle(e).display !== 'none' && r.width > 0 }; }, sel);
+// waits for running CSS animations (v1.2 sheet pop-in) so sizes are the settled, on-screen ones
+const rect = (p, sel) => p.evaluate(async (sel) => { await Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => 0))); const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, vis: getComputedStyle(e).display !== 'none' && r.width > 0 }; }, sel);
 const inside = (r, W, H) => r && r.x >= -1 && r.y >= -1 && r.x + r.w <= W + 1 && r.y + r.h <= H + 1;
 const overlap = (a, b) => a && b && a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
 
@@ -363,13 +364,37 @@ const tests = {
     const html = readFileSync('dist/index.html', 'utf8');
     const js = files.filter(f => f.endsWith('.js')).map(f => readFileSync(f, 'utf8')).join('\n');
     const css = files.filter(f => f.endsWith('.css')).map(f => readFileSync(f, 'utf8')).join('\n');
-    const absAssets = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1]).filter(u => !u.startsWith('./') && !u.startsWith('https://sdk.crazygames.com/'));
+    const absAssets = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1]).filter(u => !u.startsWith('./') && !u.startsWith('data:') && !u.startsWith('https://sdk.crazygames.com/'));
     const urls = [...js.matchAll(/https?:\/\/[a-z0-9.\-/]+/gi)].map(m => m[0]).filter(u => !/w3\.org|sdk\.crazygames\.com/.test(u));
     const fsBtn = /requestFullscreen|webkitRequestFullscreen/.test(js);
     const anchors = /<a\s/i.test(html) || /createElement\(["']a["']\)/.test(js);
     const size = files.reduce((a, f) => a + readFileSync(f).length, 0);
     const cssUrls = [...css.matchAll(/url\(([^)]+)\)/g)].map(m => m[1]).filter(u => !u.startsWith('./') && !u.startsWith('data:'));
     return [absAssets.length === 0 && urls.length === 0 && !fsBtn && !anchors && size < 4 * 1024 * 1024 && files.length < 1500 && cssUrls.length === 0, `files=${files.length} size=${(size / 1024).toFixed(1)}KB nonRelative=${absAssets} externalUrls=${urls} fullscreen=${fsBtn} anchors=${anchors} cssUrls=${cssUrls}`];
+  },
+  async E21() { // v1.2 onboarding: objective pill walks chamber 01 step by step, intro card fades, tips on new mechanics
+    const p = await open();
+    await click(p, '#bPlay');
+    const O = () => p.evaluate(() => window.__eh.game.objective()?.text || '');
+    const I = () => p.evaluate(() => window.__eh.game.intro());
+    const steps = [];
+    const intro0 = await I();
+    steps.push(await O());
+    await holdFor(p, 'KeyD', 20); steps.push(await O());
+    await holdFor(p, 'KeyD', 60); await holdFor(p, 'KeyS', 48); steps.push(await O());
+    const introGone = (await I()) === null;
+    await p.keyboard.press('KeyR'); await F(p, 40); steps.push(await O());
+    await p.screenshot({ path: `${SHOTS}/v12_c01_objective.png` });
+    // tips: chamber 03 introduces lasers, chamber 06 has no new mechanic
+    await p.evaluate(() => window.__eh.start(3)); await F(p, 2);
+    const tip3 = (await I())?.tipHead || '';
+    await p.screenshot({ path: `${SHOTS}/v12_c03_intro.png` });
+    await p.evaluate(() => window.__eh.start(6)); await F(p, 2);
+    const tip6 = (await I())?.tipHead;
+    await p.ctx.close();
+    const want = ['MOVE TO START — THE 8 s LOOP BEGINS', 'STEP ON THE PAD — IT OPENS THE DOOR', 'NOW PRESS REWIND [R]', 'YOUR ECHO HOLDS THE DOOR — GRAB THE VAULT'];
+    const ok = JSON.stringify(steps) === JSON.stringify(want) && intro0?.a === 1 && /FIRST ECHO/.test(intro0.name) && introGone && /LASERS/.test(tip3) && tip6 === undefined;
+    return [ok, `steps=${steps.join(' | ')} intro=${intro0?.name}/${intro0?.tipHead} gone=${introGone} tip3=${tip3} tip6=${tip6}`];
   },
   async E20() { // real CrazyGames SDK v3 script in 'local' environment (localhost), if reachable
     let p;

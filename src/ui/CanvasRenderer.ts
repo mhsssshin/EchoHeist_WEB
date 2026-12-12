@@ -18,7 +18,18 @@ const DOOR_COLORS: Record<string, string> = { A: '#FFB020', B: '#A78BFA', C: '#3
 const LASER = '#FF2D55';
 const G_COLORS: Record<GadgetId, string> = { dash: '#00F5FF', shield: '#C4B5FD', emp: '#FACC15', lure: '#34D399' };
 
-interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number; kind: 'spark' | 'ring' | 'text' | 'dot'; r?: number; r1?: number; text?: string }
+/** v1.2: every sector gets its own palette so the campaign visibly progresses. */
+export interface Theme { bg0: string; bg1: string; floor: [number, number, number]; floorEnd: string; detail: string; wallA: string; wallB: string; faceA: string; faceB: string; edge: string; edgeRGB: string; light1: string; light2: string; accent: string }
+export const THEMES: Record<number, Theme> = {
+  1: { bg0: '#06213a', bg1: '#020a16', floor: [24, 44, 66], floorEnd: '#0e1b2e', detail: '150,215,255', wallA: '#3a6a96', wallB: '#244a72', faceA: '#18355a', faceB: '#081426', edge: '#5FE8FF', edgeRGB: '45,220,255', light1: '0,200,255', light2: '80,255,220', accent: '#00F5FF' },
+  2: { bg0: '#1f0f42', bg1: '#07041a', floor: [34, 30, 70], floorEnd: '#130f2c', detail: '200,170,255', wallA: '#5a4596', wallB: '#3a2a70', faceA: '#271a52', faceB: '#0c0724', edge: '#C9A6FF', edgeRGB: '180,130,255', light1: '170,100,255', light2: '255,90,200', accent: '#C4B5FD' },
+  3: { bg0: '#2e1a06', bg1: '#0d0703', floor: [46, 38, 30], floorEnd: '#1a130c', detail: '255,200,130', wallA: '#76563a', wallB: '#4f3720', faceA: '#352414', faceB: '#120a04', edge: '#FFB547', edgeRGB: '255,170,60', light1: '255,150,40', light2: '255,210,90', accent: '#FFB020' },
+  4: { bg0: '#33060f', bg1: '#0d0206', floor: [44, 24, 34], floorEnd: '#190a10', detail: '255,160,180', wallA: '#7a3346', wallB: '#4e1d2c', faceA: '#36121e', faceB: '#120408', edge: '#FF5C7A', edgeRGB: '255,70,110', light1: '255,50,90', light2: '255,140,60', accent: '#FF4D6D' },
+  0: { bg0: '#2a2306', bg1: '#0b0902', floor: [40, 40, 30], floorEnd: '#16150c', detail: '255,230,150', wallA: '#6c6236', wallB: '#47401f', faceA: '#2f2a12', faceB: '#100e04', edge: '#FFE066', edgeRGB: '255,215,80', light1: '255,210,60', light2: '120,255,200', accent: '#FFD166' },
+};
+export const themeOf = (lv: { sector: number }) => THEMES[lv.sector] || THEMES[1];
+
+interface Particle { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number; kind: 'spark' | 'ring' | 'text' | 'dot' | 'conf'; r?: number; r1?: number; text?: string }
 
 export interface ViewState {
   lv: Level;
@@ -40,13 +51,26 @@ export interface ViewState {
   shards: number;
   readyPulse: number;
   paused: boolean;
+  /** v1.2 objective / tutorial pill shown in the top wall row */
+  objective?: { text: string; icon: ObjIcon; col: string } | null;
+  /** v1.2 chamber intro card (+ new-mechanic tip) */
+  intro?: { a: number; head: string; name: string; par: string; tipHead?: string; tipBody?: string; tipIcon?: string } | null;
 }
+export type ObjIcon = 'vault' | 'exit' | 'pad' | 'rewind' | 'move' | 'echo';
 
 export class CanvasRenderer {
   ctx: CanvasRenderingContext2D;
   private staticCv = document.createElement('canvas');
   private staticKey = '';
-  private fxCv = document.createElement('canvas');
+  private bgCv = document.createElement('canvas');
+  private tintCv = [document.createElement('canvas'), document.createElement('canvas')];
+  private tintKey = '';
+  private bgKey = '';
+  private doorAnim: number[] = [];
+  private doorLv: Level | null = null;
+  private stepAcc = 0;
+  private lastPX = 0; private lastPY = 0;
+  private loopShown = { lv: null as Level | null, loop: 0, k: 9 };
   private parts: Particle[] = [];
   private shake = 0;
   private time = 0;
@@ -65,7 +89,13 @@ export class CanvasRenderer {
           else if (e.g === 'shield' && e.who !== -2) this.ring(e.x, e.y, '#C4B5FD', 14, 46, 0.3);
           break;
         case 'vault': this.ring(e.x, e.y, '#FFD166', 8, 120, 0.5); this.ring(e.x, e.y, '#FFFFFF', 6, 70, 0.3); this.burst(e.x, e.y, '#FFD166', 32, 7); this.floatText(e.x, e.y - 40, t('secured'), '#FFD166'); this.shake = Math.max(this.shake, 4); break;
-        case 'clear': this.ring(e.x, e.y, '#7CFFB2', 10, 900, 0.9); this.ring(e.x, e.y, '#FFFFFF', 10, 500, 0.6); this.burst(e.x, e.y, '#7CFFB2', 40, 8); break;
+        case 'clear': {
+          this.ring(e.x, e.y, '#7CFFB2', 10, 900, 0.9); this.ring(e.x, e.y, '#FFFFFF', 10, 500, 0.6); this.burst(e.x, e.y, '#7CFFB2', 40, 8);
+          const cols = ['#FFD166', '#00F5FF', '#F43F5E', '#A855F7', '#7CFFB2', '#FFFFFF'];
+          for (let i = 0; i < 70; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, v = 300 + Math.random() * 500; this.parts.push({ x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1 + Math.random() * 0.8, max: 1.8, color: cols[i % cols.length], size: 4 + Math.random() * 4, kind: 'conf', r: Math.random() * 6 }); }
+          this.shake = Math.max(this.shake, 7);
+          break;
+        }
         case 'dead': this.burst(e.x, e.y, e.cause === 'laser' ? LASER : e.cause === 'drone' ? '#FFB020' : '#8899AA', 30, 6); this.shake = 10; break;
         case 'door': if (e.open) this.burst((e.x + 0.5) * TILE, (e.y + 0.5) * TILE, '#9AD7FF', 8, 2.5); break;
         case 'relay': this.floatText((e.x + 0.5) * TILE, (e.y + 0.2) * TILE, '+3s', '#FFD166'); this.ring((e.x + 0.5) * TILE, (e.y + 0.5) * TILE, '#FFD166', 8, 90, 0.5); break;
@@ -99,33 +129,45 @@ export class CanvasRenderer {
     const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
     const solid = (x: number, y: number) => x < 0 || y < 0 || x >= COLS || y >= ROWS || lv.solid[y * COLS + x] === 1;
     const pitSet = new Set([...lv.pits, ...lv.bridges].map(p => p.y * COLS + p.x));
-    // floor: beveled deck plates
-    g.fillStyle = '#060d1f'; g.fillRect(0, 0, ARENA_W, ARENA_H);
+    const th = themeOf(lv), [fr, fgc, fb] = th.floor, D = th.detail;
+    // floor: beveled deck plates, two-tone checker so distances read at a glance
+    g.fillStyle = th.floorEnd; g.fillRect(0, 0, ARENA_W, ARENA_H);
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
       if (solid(x, y) || pitSet.has(y * COLS + x)) continue;
       const px = x * TILE, py = y * TILE;
-      const v = rnd() * 0.03;
+      const v = rnd() * 6 + ((x + y) % 2 ? 0 : 7);
       const fg = g.createLinearGradient(px, py, px + TILE, py + TILE);
-      fg.addColorStop(0, `rgba(${14 + v * 200 | 0},${22 + v * 200 | 0},${38 + v * 200 | 0},1)`); fg.addColorStop(1, '#080d1a');
+      fg.addColorStop(0, `rgb(${fr + v | 0},${fgc + v | 0},${fb + v | 0})`); fg.addColorStop(1, th.floorEnd);
       g.fillStyle = fg; g.fillRect(px + 1, py + 1, TILE - 2, TILE - 2);
-      g.fillStyle = 'rgba(160,210,255,0.05)'; g.fillRect(px + 1, py + 1, TILE - 2, 1.5); g.fillRect(px + 1, py + 1, 1.5, TILE - 2);
+      g.fillStyle = `rgba(${D},0.10)`; g.fillRect(px + 1, py + 1, TILE - 2, 1.5); g.fillRect(px + 1, py + 1, 1.5, TILE - 2);
       g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(px + 1, py + TILE - 2.5, TILE - 2, 1.5); g.fillRect(px + TILE - 2.5, py + 1, 1.5, TILE - 2);
       const r = rnd();
       if (r < 0.12) { // vent grille
         g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(px + 16, py + 20, 32, 24);
-        g.fillStyle = 'rgba(120,170,230,0.10)'; for (let i = 0; i < 5; i++) g.fillRect(px + 18, py + 22 + i * 4.5, 28, 1.5);
+        g.fillStyle = `rgba(${D},0.13)`; for (let i = 0; i < 5; i++) g.fillRect(px + 18, py + 22 + i * 4.5, 28, 1.5);
       } else if (r < 0.2) { // floor hatch
-        g.strokeStyle = 'rgba(120,170,230,0.12)'; g.lineWidth = 1.5; g.strokeRect(px + 10, py + 10, TILE - 20, TILE - 20);
-        g.fillStyle = 'rgba(255,176,32,0.18)'; g.fillRect(px + 10, py + 10, 6, 6); g.fillRect(px + TILE - 16, py + TILE - 16, 6, 6);
-      } else if (r < 0.32) { // cable run
+        g.strokeStyle = `rgba(${D},0.16)`; g.lineWidth = 1.5; g.strokeRect(px + 10, py + 10, TILE - 20, TILE - 20);
+        g.fillStyle = 'rgba(255,176,32,0.22)'; g.fillRect(px + 10, py + 10, 6, 6); g.fillRect(px + TILE - 16, py + TILE - 16, 6, 6);
+      } else if (r < 0.3) { // cable run
         g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 3; g.beginPath(); g.moveTo(px, py + 40); g.bezierCurveTo(px + 20, py + 34, px + 40, py + 48, px + TILE, py + 42); g.stroke();
+      } else if (r < 0.36) { // inset floor light
+        g.fillStyle = `rgba(${th.light1},0.28)`; g.fillRect(px + 24, py + 30, 16, 4);
+        const lg = g.createRadialGradient(px + 32, py + 32, 0, px + 32, py + 32, 26); lg.addColorStop(0, `rgba(${th.light1},0.10)`); lg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = lg; g.fillRect(px, py, TILE, TILE);
       }
       // bolts
-      g.fillStyle = 'rgba(150,190,240,0.16)';
+      g.fillStyle = `rgba(${D},0.2)`;
       for (const [bx, by] of [[5, 5], [TILE - 6, 5], [5, TILE - 6], [TILE - 6, TILE - 6]]) { g.beginPath(); g.arc(px + bx, py + by, 1.4, 0, Math.PI * 2); g.fill(); }
     }
+    // painted guide lines around key spots (spawn / vault / exit) so the goal reads instantly
+    const mark = (p: { x: number; y: number }, col: string) => {
+      const px = p.x * TILE, py = p.y * TILE;
+      g.strokeStyle = col; g.globalAlpha = 0.35; g.lineWidth = 3; g.setLineDash([10, 8]); g.strokeRect(px + 3, py + 3, TILE - 6, TILE - 6); g.setLineDash([]);
+      g.globalAlpha = 0.12; g.fillStyle = col; g.fillRect(px + 3, py + 3, TILE - 6, TILE - 6); g.globalAlpha = 1;
+    };
+    mark(lv.spawn, th.accent); mark(lv.vault, '#FFD166'); mark(lv.exit, '#7CFFB2');
     // faint blueprint grid on top of the plates
-    g.strokeStyle = 'rgba(80,170,255,0.035)'; g.lineWidth = 1;
+    g.strokeStyle = `rgba(${th.edgeRGB},0.04)`; g.lineWidth = 1;
     for (let x = 0; x <= ARENA_W; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, ARENA_H); g.stroke(); }
     for (let y = 0; y <= ARENA_H; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(ARENA_W, y); g.stroke(); }
     // ambient light pools
@@ -133,7 +175,7 @@ export class CanvasRenderer {
     for (let i = 0; i < 7; i++) {
       const lx = rnd() * ARENA_W, ly = rnd() * ARENA_H, lr = 140 + rnd() * 160;
       const lg = g.createRadialGradient(lx, ly, 0, lx, ly, lr);
-      lg.addColorStop(0, i % 3 === 0 ? 'rgba(120,80,255,0.07)' : 'rgba(0,180,255,0.07)'); lg.addColorStop(1, 'rgba(0,0,0,0)');
+      lg.addColorStop(0, `rgba(${i % 3 === 0 ? th.light2 : th.light1},0.08)`); lg.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = lg; g.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
     }
     g.globalCompositeOperation = 'source-over';
@@ -172,12 +214,13 @@ export class CanvasRenderer {
       const front = !solid(x, y + 1);
       const topH = front ? TILE - FACE : TILE;
       const wg = g.createLinearGradient(px, py, px + TILE * 0.6, py + TILE);
-      wg.addColorStop(0, '#34507f'); wg.addColorStop(1, '#22385f');
+      wg.addColorStop(0, th.wallA); wg.addColorStop(1, th.wallB);
       g.fillStyle = wg; g.fillRect(px, py, TILE, topH);
       const inner = !solid(x - 1, y) || !solid(x + 1, y) || !solid(x, y - 1) || front ? 0 : 1;
       if (inner) { // deep wall mass: machinery panel
         g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(px + 6, py + 6, TILE - 12, TILE - 12);
-        g.fillStyle = 'rgba(160,200,255,0.09)'; for (let i = 12; i < TILE - 8; i += 8) g.fillRect(px + 10, py + i, TILE - 20, 2);
+        g.fillStyle = `rgba(${D},0.10)`; for (let i = 12; i < TILE - 8; i += 8) g.fillRect(px + 10, py + i, TILE - 20, 2);
+        if (rnd() < 0.18) { g.fillStyle = `rgba(${th.light1},0.55)`; g.fillRect(px + 14, py + 14, 4, 4); g.fillStyle = 'rgba(124,255,178,0.5)'; g.fillRect(px + 22, py + 14, 4, 4); }
       } else {
         g.fillStyle = 'rgba(200,230,255,0.16)'; g.fillRect(px + 3, py + 3, TILE - 6, 2); g.fillRect(px + 3, py + 3, 2, topH - 6);
         g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(px + 3, py + topH - 5, TILE - 6, 2); g.fillRect(px + TILE - 5, py + 3, 2, topH - 6);
@@ -185,9 +228,9 @@ export class CanvasRenderer {
       }
       if (front) {
         const fg = g.createLinearGradient(0, py + topH, 0, py + TILE);
-        fg.addColorStop(0, '#16284a'); fg.addColorStop(1, '#070d1c');
+        fg.addColorStop(0, th.faceA); fg.addColorStop(1, th.faceB);
         g.fillStyle = fg; g.fillRect(px, py + topH, TILE, FACE);
-        g.fillStyle = 'rgba(79,216,255,0.35)'; for (let i = 6; i < TILE - 4; i += 14) g.fillRect(px + i, py + topH + 5, 6, 2);
+        g.fillStyle = `rgba(${th.edgeRGB},0.4)`; for (let i = 6; i < TILE - 4; i += 14) g.fillRect(px + i, py + topH + 5, 6, 2);
       }
     }
     g.lineCap = 'round';
@@ -196,8 +239,8 @@ export class CanvasRenderer {
       const front = !solid(x, y + 1);
       const topB = front ? py + TILE - FACE : py + TILE;
       const edge = (x0: number, y0: number, x1: number, y1: number, bright = 1) => {
-        g.strokeStyle = `rgba(45,212,255,${0.22 * bright})`; g.lineWidth = 7; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-        g.strokeStyle = bright >= 1 ? '#5FE0FF' : 'rgba(95,224,255,0.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+        g.strokeStyle = `rgba(${th.edgeRGB},${0.24 * bright})`; g.lineWidth = 7; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+        g.strokeStyle = bright >= 1 ? th.edge : `rgba(${th.edgeRGB},0.6)`; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
       };
       if (!solid(x, y - 1)) edge(px, py, px + TILE, py);
       if (front) edge(px, topB, px + TILE, topB);
@@ -214,16 +257,54 @@ export class CanvasRenderer {
     }
   }
 
+  // ───────── themed backdrop behind the arena (letterbox margins, HUD strip)
+  private buildBg(lv: Level) {
+    const th = themeOf(lv), cv = this.canvas;
+    const key = `${lv.sector}:${cv.width}x${cv.height}`;
+    if (key === this.bgKey) return;
+    this.bgKey = key;
+    const b = this.bgCv; b.width = cv.width; b.height = cv.height;
+    const g = b.getContext('2d')!, k = this.scale * this.dpr;
+    g.setTransform(k, 0, 0, k, 0, 0);
+    const rg = g.createRadialGradient(640, 380, 60, 640, 380, 900);
+    rg.addColorStop(0, th.bg0); rg.addColorStop(1, th.bg1);
+    g.fillStyle = rg; g.fillRect(0, 0, 1280, 720);
+    // perspective floor grid in the margins
+    g.strokeStyle = `rgba(${th.edgeRGB},0.07)`; g.lineWidth = 1;
+    for (let x = -40; x <= 1320; x += 40) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 720); g.stroke(); }
+    for (let y = 0; y <= 720; y += 40) { g.beginPath(); g.moveTo(0, y); g.lineTo(1280, y); g.stroke(); }
+    // circuit traces running into the arena from both sides
+    let seed = lv.sector * 7919 + 13;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    g.lineWidth = 2; g.lineCap = 'round';
+    for (let i = 0; i < 14; i++) {
+      const left = i % 2 === 0, y = 80 + rnd() * 540, x0 = left ? 0 : 1280, x1 = left ? AX - 4 : AX + ARENA_W * AS + 4;
+      const xm = x0 + (x1 - x0) * (0.3 + rnd() * 0.4), y1 = y + (rnd() - 0.5) * 80;
+      g.strokeStyle = `rgba(${th.edgeRGB},${0.18 + rnd() * 0.2})`;
+      g.beginPath(); g.moveTo(x0, y); g.lineTo(xm, y); g.lineTo(xm + (x1 > x0 ? 1 : -1) * Math.abs(y1 - y), y1); g.lineTo(x1, y1); g.stroke();
+      g.fillStyle = th.edge; g.globalAlpha = 0.6; g.beginPath(); g.arc(xm, y, 3, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    }
+    // arena glow halo
+    g.shadowColor = th.edge; g.shadowBlur = 40; g.fillStyle = th.bg1;
+    g.fillRect(AX, AY, ARENA_W * AS, ARENA_H * AS); g.shadowBlur = 0;
+    // vignette
+    const vg = g.createRadialGradient(640, 360, 300, 640, 360, 820);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+    g.fillStyle = vg; g.fillRect(0, 0, 1280, 720);
+  }
+
   // ───────── main draw
   draw(v: ViewState, dt: number, alpha: number) {
-    this.time += dt;
+    this.time += dt; this.lastDt = dt;
     const ctx = this.ctx, k = this.scale * this.dpr;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#030816'; ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    this.buildBg(v.lv);
+    ctx.drawImage(this.bgCv, 0, 0);
     ctx.setTransform(k, 0, 0, k, 0, 0);
     this.buildStatic(v.lv);
+    const th = themeOf(v.lv);
     // particles update
-    for (const p of this.parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9; }
+    for (const p of this.parts) { const dr = p.kind === 'conf' ? 0.985 : 0.9; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= dr; p.vy *= dr; }
     this.parts = this.parts.filter(p => p.life > 0);
     if (this.parts.length > 600) this.parts.splice(0, this.parts.length - 600);
     this.shake = Math.max(0, this.shake - dt * 40);
@@ -237,7 +318,22 @@ export class CanvasRenderer {
     this.drawWorld(v, alpha);
     ctx.restore();
     // arena frame
-    ctx.strokeStyle = 'rgba(79,216,255,0.35)'; ctx.lineWidth = 2; ctx.strokeRect(AX - 1, AY - 1, ARENA_W * AS + 2, ARENA_H * AS + 2);
+    ctx.strokeStyle = th.edge; ctx.globalAlpha = 0.55; ctx.lineWidth = 2; ctx.strokeRect(AX - 1, AY - 1, ARENA_W * AS + 2, ARENA_H * AS + 2); ctx.globalAlpha = 1;
+    // last two seconds: pulsing red edge so the loop end never surprises
+    if (v.hud && v.phase === 'running' && !v.replay) {
+      const left = v.sim.loopLen - v.sim.t;
+      if (left < 120) {
+        const a = (1 - left / 120) * (0.45 + 0.35 * Math.sin(this.time * 12));
+        const w = ARENA_W * AS, h = ARENA_H * AS;
+        for (const [x, y, ww, hh, gx0, gy0, gx1, gy1] of [[AX, AY, w, 40, 0, AY, 0, AY + 40], [AX, AY + h - 40, w, 40, 0, AY + h, 0, AY + h - 40], [AX, AY, 40, h, AX, 0, AX + 40, 0], [AX + w - 40, AY, 40, h, AX + w, 0, AX + w - 40, 0]] as number[][]) {
+          const eg = ctx.createLinearGradient(gx0, gy0, gx1, gy1); eg.addColorStop(0, `rgba(255,40,80,${a})`); eg.addColorStop(1, 'rgba(255,40,80,0)');
+          ctx.fillStyle = eg; ctx.fillRect(x, y, ww, hh);
+        }
+      }
+    }
+    if (v.hud && !v.replay) this.drawObjective(v, th);
+    if (v.hud && !v.replay && !v.title) this.drawLoopBanner(v, dt);
+    if (v.intro && !v.title) this.drawIntro(v, th);
 
     if (v.rewind) this.drawRewindFx(v.rewind.k);
     if (v.death) { ctx.fillStyle = `rgba(255,40,80,${0.35 * (1 - v.death.k)})`; ctx.fillRect(AX, AY, ARENA_W * AS, ARENA_H * AS); this.bigText(t(v.death.cause === 'laser' ? 'zapped' : v.death.cause === 'drone' ? 'detected' : 'fell'), 640, 340, '#FF4D6D', 64, 1 - v.death.k * 0.6); }
@@ -249,7 +345,7 @@ export class CanvasRenderer {
   /** Draw only the arena at an arbitrary transform (store covers). */
   renderArena(v: ViewState, k: number, ox: number, oy: number, dt = 1 / 60) {
     this.time += dt;
-    for (const p of this.parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9; }
+    for (const p of this.parts) { const dr = p.kind === 'conf' ? 0.985 : 0.9; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= dr; p.vy *= dr; }
     this.parts = this.parts.filter(p => p.life > 0);
     this.scale = k / AS; this.dpr = 1; this.buildStatic(v.lv);
     const ctx = this.ctx;
@@ -258,8 +354,10 @@ export class CanvasRenderer {
     this.drawWorld(v, 1);
   }
 
+  private lastDt = 1 / 60;
   private drawWorld(v: ViewState, alpha: number) {
-    const ctx = this.ctx, sim = v.sim, lv = v.lv, T = this.time;
+    const ctx = this.ctx, sim = v.sim, lv = v.lv, T = this.time, th = themeOf(lv);
+    if (this.doorLv !== lv) { this.doorLv = lv; this.doorAnim = lv.doors.map((_, i) => (sim.doorOpen[i] ? 1 : 0)); }
     // wires pad -> door, terminal links
     ctx.lineWidth = 3; ctx.setLineDash([6, 10]);
     lv.pads.forEach((p, i) => {
@@ -353,19 +451,35 @@ export class CanvasRenderer {
     lv.doors.forEach((d, i) => {
       const open = sim.doorOpen[i], col = DOOR_COLORS[d.id] || '#FFB020';
       const x = d.x * TILE, y = d.y * TILE;
+      // blast doors slide open / shut over ~0.15 s (purely visual, the sim state flips instantly)
+      const target = open ? 1 : 0;
+      let an = this.doorAnim[i] ?? target;
+      an += Math.sign(target - an) * Math.min(Math.abs(target - an), this.lastDt * 7);
+      this.doorAnim[i] = an;
       ctx.save();
-      if (!open) {
-        ctx.shadowColor = col; ctx.shadowBlur = 14;
-        ctx.fillStyle = 'rgba(25,12,8,0.95)'; ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
-        ctx.beginPath(); ctx.rect(x + 2, y + 2, TILE - 4, TILE - 4); ctx.clip();
-        ctx.strokeStyle = col; ctx.lineWidth = 7; ctx.globalAlpha = 0.85;
-        for (let q = -TILE; q < TILE * 2; q += 18) { ctx.beginPath(); ctx.moveTo(x + q, y); ctx.lineTo(x + q + TILE, y + TILE); ctx.stroke(); }
-        ctx.globalAlpha = 1; ctx.lineWidth = 3; ctx.strokeRect(x + 3, y + 3, TILE - 6, TILE - 6);
-      } else {
-        ctx.strokeStyle = col; ctx.globalAlpha = 0.45; ctx.lineWidth = 2; ctx.setLineDash([4, 6]); ctx.strokeRect(x + 4, y + 4, TILE - 8, TILE - 8); ctx.setLineDash([]);
-        ctx.globalAlpha = 0.9; ctx.fillStyle = col;
+      if (an > 0.02) {
+        ctx.save(); ctx.globalAlpha = an;
+        ctx.strokeStyle = col; ctx.globalAlpha = 0.45 * an; ctx.lineWidth = 2; ctx.setLineDash([4, 6]); ctx.strokeRect(x + 4, y + 4, TILE - 8, TILE - 8); ctx.setLineDash([]);
+        ctx.globalAlpha = 0.9 * an; ctx.fillStyle = col;
         if (d.orientation === 'V') { ctx.fillRect(x + 4, y + 2, TILE - 8, 6); ctx.fillRect(x + 4, y + TILE - 8, TILE - 8, 6); }
         else { ctx.fillRect(x + 2, y + 4, 6, TILE - 8); ctx.fillRect(x + TILE - 8, y + 4, 6, TILE - 8); }
+        ctx.restore();
+      }
+      if (an < 0.98) {
+        const half = (TILE - 4) / 2 * (1 - an);
+        // two leaves: V doors part up/down, H doors part left/right
+        const leaves = d.orientation === 'V' ? [[x + 2, y + 2, TILE - 4, half], [x + 2, y + TILE - 2 - half, TILE - 4, half]] : [[x + 2, y + 2, half, TILE - 4], [x + TILE - 2 - half, y + 2, half, TILE - 4]];
+        ctx.shadowColor = col; ctx.shadowBlur = 16;
+        for (const [lx, ly, lw, lh] of leaves) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(25,12,8,0.96)'; ctx.fillRect(lx, ly, lw, lh);
+          ctx.beginPath(); ctx.rect(lx, ly, lw, lh); ctx.clip(); ctx.shadowBlur = 0;
+          ctx.strokeStyle = col; ctx.lineWidth = 7; ctx.globalAlpha = 0.85;
+          for (let q = -TILE; q < TILE * 2; q += 18) { ctx.beginPath(); ctx.moveTo(x + q, y); ctx.lineTo(x + q + TILE, y + TILE); ctx.stroke(); }
+          ctx.globalAlpha = 1; ctx.lineWidth = 3; ctx.strokeRect(lx + 1, ly + 1, lw - 2, lh - 2);
+          ctx.restore();
+        }
+        if (an < 0.05) { ctx.fillStyle = '#fff'; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(x + TILE / 2, y + TILE / 2, 5, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + TILE / 2, y + TILE / 2, 3, 0, Math.PI * 2); ctx.fill(); }
       }
       ctx.restore();
       if (d.mode === 'all') { const need = lv.pads.filter((_, pi) => lv.padTargetsIdx[pi].includes(i)); const have = need.filter(p => sim.padOcc[lv.pads.indexOf(p)]).length; this.smallText(`${have}/${need.length}`, x + TILE / 2, y - 10, col); }
@@ -459,6 +573,7 @@ export class CanvasRenderer {
     // bodies: echoes then player
     const t0 = sim.t;
     const rw = v.rewind;
+    if (!rw && v.hud && !v.replay) this.drawEchoPaths(v.echoes, t0);
     (rw ? rw.recs : v.echoes).forEach((r, i) => {
       let tt = t0;
       if (rw) tt = Math.round(rw.fromT * (1 - rw.k));
@@ -475,6 +590,14 @@ export class CanvasRenderer {
       const px = sim.px + (sim.x - sim.px) * alpha, py = sim.py + (sim.y - sim.py) * alpha;
       const sample: TickSample = { x: px, y: py, angle: sim.angle, gadgetActive: sim.shieldActive || sim.dashing, gadgetTrigger: false, gadgetType: sim.shieldActive ? 'shield' : sim.dashing ? 'dash' : sim.equipped };
       const fake: Recording = { samples: sim.rec, tailShield: 0, levels: sim.levels };
+      // footstep dust
+      const md = Math.hypot(px - this.lastPX, py - this.lastPY);
+      if (md > 0.3 && md < 40 && !v.death) { this.stepAcc += md; if (this.stepAcc > 20) { this.stepAcc = 0; this.parts.push({ x: px - Math.cos(sim.angle) * 12, y: py - Math.sin(sim.angle) * 12 + 6, vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20, life: 0.45, max: 0.45, color: `rgb(${th.detail})`, size: 3.5, kind: 'dot' }); } }
+      this.lastPX = px; this.lastPY = py;
+      if (!v.death && !v.replay) { // "this is you" ring
+        ctx.save(); ctx.strokeStyle = '#FFFFFF'; ctx.globalAlpha = 0.55; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]); ctx.lineDashOffset = -T * 18;
+        ctx.beginPath(); ctx.arc(px, py, 27, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
       if (v.death) { /* player exploded */ } else this.drawBody(fake, sim.t, px, py, sample, v.replay ? '#FFFFFF' : PLAYER_COLOR, '', true);
       if (sim.carrying && !v.death && !v.replay) { // escape guide toward the exit
         const ex = (lv.exit.x + 0.5) * TILE, ey = (lv.exit.y + 0.5) * TILE, dx = ex - px, dy = ey - py, dd = Math.hypot(dx, dy);
@@ -487,7 +610,7 @@ export class CanvasRenderer {
         }
       }
       if (sim.carrying && !v.death) this.drawVault(px + Math.cos(this.time * 3) * 30, py + Math.sin(this.time * 3) * 30, 0.55);
-      if (v.phase === 'ready' && !v.title && !v.replay && !v.paused) {
+      if (v.phase === 'ready' && !v.title && !v.replay && !v.paused && !v.labels) {
         const a = 0.55 + 0.45 * Math.sin(v.readyPulse * 5);
         ctx.strokeStyle = `rgba(0,245,255,${a})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, 34 + Math.sin(v.readyPulse * 5) * 4, 0, Math.PI * 2); ctx.stroke();
         this.labelPlate(t('ready'), px, py - 60, '#00F5FF', 24);
@@ -496,7 +619,7 @@ export class CanvasRenderer {
     // chamber 01 floor markers (≤4-word visual cues, PRD §2.3)
     if (v.labels && lv.labels) for (const L of lv.labels) {
       if (L.loop === 1 && v.loopIndex !== 1) continue;
-      if (L.loop === 2 && v.loopIndex < 2) continue;
+      if (L.loop === 2) continue; // v1.2: the objective pill carries the loop-2 instruction
       this.labelPlate(t(L.key as LocKey), (L.x + 0.5) * TILE, (L.y + 0.5) * TILE, L.loop === 1 ? '#FFB020' : '#7CFFB2', 26);
     }
     // particles
@@ -508,6 +631,8 @@ export class CanvasRenderer {
         ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035); ctx.stroke();
         ctx.globalCompositeOperation = 'source-over';
       }
+      else if (p.kind === 'conf') { p.vy += 900 * this.lastDt; p.r! += this.lastDt * 9; ctx.globalAlpha = Math.min(1, a * 2); ctx.fillStyle = p.color; ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r!); ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2 * (0.4 + Math.abs(Math.sin(p.r! * 2)))); ctx.restore(); }
+      else if (p.kind === 'dot') { ctx.globalAlpha = a * 0.5; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1.6 - a * 0.6), 0, Math.PI * 2); ctx.fill(); }
       else if (p.kind === 'ring') { const r = p.r! + (p.r1! - p.r!) * (1 - a); ctx.strokeStyle = p.color; ctx.globalAlpha = a * 0.9; ctx.lineWidth = 2 + 4 * a; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke(); }
       else if (p.kind === 'text') {
         const age = p.max - p.life, pop = age < 0.1 ? 0.6 + age * 6 : age < 0.18 ? 1.2 - (age - 0.1) * 2.5 : 1;
@@ -573,7 +698,7 @@ export class CanvasRenderer {
     ctx.rotate(s.angle);
     if (!isPlayer) { ctx.globalAlpha = 0.78 + Math.sin(this.time * 20 + tt) * 0.08; }
     const spr = agent(color, !isPlayer);
-    ctx.scale(1.18, 1.18);
+    ctx.scale(isPlayer ? 1.36 : 1.28, isPlayer ? 1.36 : 1.28);
     ctx.drawImage(spr.cv, -spr.w / 2, -spr.h / 2, spr.w, spr.h);
     ctx.globalAlpha = 1;
     if (isShield) {
@@ -586,7 +711,7 @@ export class CanvasRenderer {
     if (isDash) { ctx.strokeStyle = color; ctx.globalAlpha = 0.6; ctx.lineWidth = 4; for (let i = 1; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(-BODY_R - i * 10, -8 + i * 4); ctx.lineTo(-BODY_R - i * 10 - 18, -8 + i * 4); ctx.stroke(); } }
     ctx.restore();
     if (label) { // echo number badge above the head
-      const bx = x, by = y - BODY_R - 13;
+      const bx = x, by = y - BODY_R - 18;
       ctx.fillStyle = color; ctx.beginPath(); ctx.arc(bx, by, 9, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.beginPath(); ctx.moveTo(bx - 4, by + 7); ctx.lineTo(bx + 4, by + 7); ctx.lineTo(bx, by + 12); ctx.closePath(); ctx.fillStyle = color; ctx.fill();
@@ -595,6 +720,118 @@ export class CanvasRenderer {
     }
     // scanline flicker on echoes
     if (!isPlayer) { ctx.fillStyle = 'rgba(255,255,255,0.22)'; const sy = ((this.time * 60 + tt) % 36) - 18; ctx.fillRect(x - BODY_R, y + sy, BODY_R * 2, 1.5); }
+  }
+
+  /** dotted route each echo will still walk this loop + where it ends up: makes planning readable */
+  private pathCache = new WeakMap<Recording, Float32Array>();
+  private drawEchoPaths(echoes: Recording[], tt: number) {
+    const ctx = this.ctx;
+    echoes.forEach((r, i) => {
+      const n = r.samples.length; if (n < 2 || tt >= n - 1) return;
+      let pts = this.pathCache.get(r);
+      if (!pts) { const a: number[] = []; for (let k = 0; k < n; k += 3) a.push(r.samples[k].x, r.samples[k].y); a.push(r.samples[n - 1].x, r.samples[n - 1].y); pts = new Float32Array(a); this.pathCache.set(r, pts); }
+      const col = ECHO_COLORS[i % ECHO_COLORS.length];
+      ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = 0.42; ctx.lineWidth = 3; ctx.setLineDash([3, 9]); ctx.lineCap = 'round';
+      ctx.beginPath();
+      const s0 = Math.floor(tt / 3);
+      ctx.moveTo(pts[s0 * 2], pts[s0 * 2 + 1]);
+      for (let k = s0 + 1; k * 2 < pts.length; k++) ctx.lineTo(pts[k * 2], pts[k * 2 + 1]);
+      ctx.stroke(); ctx.setLineDash([]);
+      const ex = pts[pts.length - 2], ey = pts[pts.length - 1];
+      ctx.globalAlpha = 0.7; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(ex, ey, 13, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ex - 6, ey - 6); ctx.lineTo(ex + 6, ey + 6); ctx.moveTo(ex + 6, ey - 6); ctx.lineTo(ex - 6, ey + 6); ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  private objLast = ''; private objT = 0;
+  private drawObjective(v: ViewState, th: Theme) {
+    const o = v.objective; if (!o) return;
+    const ctx = this.ctx;
+    if (o.text !== this.objLast) { this.objLast = o.text; this.objT = 0; }
+    this.objT += this.lastDt;
+    const pop = this.objT < 0.25 ? 1 + 0.25 * Math.sin(this.objT / 0.25 * Math.PI) : 1;
+    ctx.save();
+    ctx.font = `700 21px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(o.text).width, w = tw + 66, h = 38, cx = 640, cy = AY + 26;
+    ctx.translate(cx, cy); ctx.scale(pop, pop);
+    ctx.fillStyle = 'rgba(2,8,20,0.88)'; this.roundRect(-w / 2, -h / 2, w, h, 19); ctx.fill();
+    ctx.strokeStyle = o.col; ctx.lineWidth = 2.5; ctx.shadowColor = o.col; ctx.shadowBlur = 12; this.roundRect(-w / 2, -h / 2, w, h, 19); ctx.stroke(); ctx.shadowBlur = 0;
+    this.objIcon(o.icon, -w / 2 + 24, 0, o.col);
+    ctx.fillStyle = '#F2FBFF'; ctx.fillText(o.text, -w / 2 + 46, 1);
+    ctx.restore();
+    void th;
+  }
+  private objIcon(k: ObjIcon, x: number, y: number, col: string) {
+    const ctx = this.ctx; ctx.save(); ctx.translate(x, y); ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+    if (k === 'vault') { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; ctx.lineTo(Math.cos(a) * 10, Math.sin(a) * 10); } ctx.closePath(); ctx.fill(); }
+    else if (k === 'exit') { ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 1.6); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill(); }
+    else if (k === 'pad') { ctx.strokeRect(-9, -9, 18, 18); ctx.fillRect(-4, -4, 8, 8); }
+    else if (k === 'rewind') { for (const ox of [-9, 1]) { ctx.beginPath(); ctx.moveTo(ox + 9, -8); ctx.lineTo(ox, 0); ctx.lineTo(ox + 9, 8); ctx.closePath(); ctx.fill(); } }
+    else if (k === 'echo') { ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(-4, 0, 7, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(4, 0, 7, 0, Math.PI * 2); ctx.fill(); }
+    else { for (let i = 0; i < 4; i++) { ctx.save(); ctx.rotate(i * Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(5, -5); ctx.lineTo(-5, -5); ctx.closePath(); ctx.fill(); ctx.restore(); } }
+    ctx.restore();
+  }
+
+  /** "LOOP 2/3" stinger whenever a new loop begins */
+  private drawLoopBanner(v: ViewState, dt: number) {
+    const L = this.loopShown;
+    if (L.lv !== v.lv || L.loop !== v.loopIndex) { const fresh = L.lv === v.lv && v.loopIndex > L.loop; L.lv = v.lv; L.loop = v.loopIndex; L.k = fresh ? 0 : 9; }
+    if (L.k > 1.3 || v.rewind) return;
+    L.k += dt;
+    const k = L.k, a = Math.min(1, k * 6, (1.3 - k) * 3);
+    const ctx = this.ctx; ctx.save(); ctx.globalAlpha = a;
+    const py = AY + v.sim.y * AS, y = py > AY + ARENA_H * AS * 0.5 ? AY + ARENA_H * AS * 0.27 : AY + ARENA_H * AS * 0.73, slide = (1 - Math.min(1, k * 5)) * 60;
+    ctx.fillStyle = 'rgba(2,8,20,0.7)'; ctx.fillRect(AX, y - 46, ARENA_W * AS, 92);
+    const col = ECHO_COLORS[(v.loopIndex - 2) % ECHO_COLORS.length] || PLAYER_COLOR;
+    ctx.fillStyle = col; ctx.fillRect(AX, y - 46, ARENA_W * AS, 3); ctx.fillRect(AX, y + 43, ARENA_W * AS, 3);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `700 46px ${FONT}`; ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = PLAYER_COLOR; ctx.shadowBlur = 18;
+    ctx.fillText(`${t('loop')} ${Math.min(v.loopIndex, v.maxLoops)}/${v.maxLoops}`, 640 - slide, y - 8);
+    ctx.shadowBlur = 0; ctx.font = `700 20px ${FONT}`; ctx.fillStyle = col;
+    ctx.fillText(t('echoesActive').replace('{n}', String(v.echoes.length)), 640 + slide, y + 28);
+    ctx.restore();
+  }
+
+  /** chamber title card + new-mechanic tip; sits away from the spawn so it never hides the player */
+  private drawIntro(v: ViewState, th: Theme) {
+    const I = v.intro!; if (I.a <= 0) return;
+    const ctx = this.ctx;
+    const hasTip = !!I.tipHead;
+    const w = 680, h = hasTip ? 182 : 96, x = 640 - w / 2;
+    // pick the band (top / bottom) that hides the fewest key objects
+    const lv = v.lv, keys = [lv.spawn, lv.vault, lv.exit, ...lv.pads, ...lv.terminals, ...lv.switches, ...lv.relays];
+    const cover = (y0: number) => keys.reduce((n, p) => { const sx = AX + (p.x + 0.5) * TILE * AS, sy = AY + (p.y + 0.5) * TILE * AS; return n + (sx > x - 20 && sx < x + w + 20 && sy > y0 - 20 && sy < y0 + h + 20 ? (p === lv.spawn ? 3 : 1) : 0); }, 0);
+    const cands = [AY + ARENA_H * AS - h - 12, AY + 62, AY + (ARENA_H * AS - h) / 2];
+    let y = cands[0], best = 99;
+    for (const c of cands) { const n = cover(c); if (n < best) { best = n; y = c; } }
+    ctx.save(); ctx.globalAlpha = I.a;
+    ctx.fillStyle = 'rgba(2,8,20,0.9)'; this.roundRect(x, y, w, h, 14); ctx.fill();
+    ctx.strokeStyle = th.edge; ctx.lineWidth = 2; this.roundRect(x, y, w, h, 14); ctx.stroke();
+    ctx.fillStyle = th.accent; ctx.fillRect(x + 18, y + 14, 5, 66);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.font = `700 18px ${FONT}`; ctx.fillStyle = th.accent; ctx.fillText(I.head, x + 38, y + 34);
+    ctx.font = `700 40px ${FONT}`; ctx.fillStyle = '#FFFFFF'; ctx.fillText(I.name, x + 38, y + 76);
+    ctx.textAlign = 'right'; ctx.font = `700 18px ${FONT}`; ctx.fillStyle = '#FFD166'; ctx.fillText(I.par, x + w - 22, y + 34);
+    if (hasTip) {
+      ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x + 18, y + 94, w - 36, 1.5);
+      ctx.textAlign = 'left'; ctx.font = `700 19px ${FONT}`; ctx.fillStyle = '#FFB020';
+      ctx.fillText(I.tipHead!, x + 38, y + 122);
+      const hw = ctx.measureText(I.tipHead!).width;
+      ctx.font = `600 18px ${FONT}`; ctx.fillStyle = '#D6ECFA';
+      if (hw > 200) this.wrap(I.tipBody || '', x + 38, y + 148, w - 70, 24, 2);
+      else this.wrap(I.tipBody || '', x + 38 + hw + 14, y + 122, w - 80 - hw, 24, 3);
+    }
+    ctx.restore();
+  }
+  private wrap(text: string, x: number, y: number, maxW: number, lh: number, maxLines: number) {
+    const ctx = this.ctx; const words = text.split(' '); let line = '', n = 0;
+    for (const wd of words) {
+      const test = line ? line + ' ' + wd : wd;
+      if (ctx.measureText(test).width > maxW && line) { ctx.fillText(line, x, y + n * lh); n++; line = wd; if (n >= maxLines) return; }
+      else line = test;
+    }
+    if (line) ctx.fillText(line, x, y + n * lh);
   }
 
   private drawHint(pts: { x: number; y: number; g?: string }[], k: number) {
@@ -728,24 +965,29 @@ export class CanvasRenderer {
 
   private drawRewindFx(k: number) {
     const ctx = this.ctx, cv = this.canvas;
-    // chromatic aberration: re-draw the frame shifted with additive red/cyan tints
-    const fx = this.fxCv;
-    if (fx.width !== cv.width || fx.height !== cv.height) { fx.width = cv.width; fx.height = cv.height; }
-    const f = fx.getContext('2d')!;
+    // chromatic aberration: the arena layer shifted with additive red/cyan tints. v1.2: the tinted copies are
+    // built once per chamber from our own offscreen layer, so the effect never reads back the live canvas
+    // (that readback cost ~90-125 ms per frame at 1080p with software canvas).
     const amp = 10 * Math.sin(Math.PI * k) + 2;
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-    for (const [col, dx] of [['#ff0040', amp], ['#00e5ff', -amp]] as [string, number][]) {
-      f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, fx.width, fx.height);
-      f.drawImage(cv, 0, 0);
-      f.globalCompositeOperation = 'multiply'; f.fillStyle = col; f.fillRect(0, 0, fx.width, fx.height);
-      f.globalCompositeOperation = 'destination-in'; f.drawImage(cv, 0, 0);
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45; ctx.drawImage(fx, dx * this.dpr * this.scale, 0);
+    if (this.tintKey !== this.staticKey) {
+      this.tintKey = this.staticKey;
+      for (const [i, col] of [[0, '#ff0040'], [1, '#00e5ff']] as [number, string][]) {
+        const c = this.tintCv[i]; c.width = this.staticCv.width; c.height = this.staticCv.height;
+        const f = c.getContext('2d')!;
+        f.drawImage(this.staticCv, 0, 0);
+        f.globalCompositeOperation = 'multiply'; f.fillStyle = col; f.fillRect(0, 0, c.width, c.height);
+        f.globalCompositeOperation = 'destination-in'; f.drawImage(this.staticCv, 0, 0);
+      }
     }
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45;
+    ctx.drawImage(this.tintCv[0], AX + amp, AY, ARENA_W * AS, ARENA_H * AS);
+    ctx.drawImage(this.tintCv[1], AX - amp, AY, ARENA_W * AS, ARENA_H * AS);
     ctx.restore();
+    void cv;
     // CRT horizontal scanlines + rolling bar + tint
     ctx.fillStyle = 'rgba(0,10,30,0.25)';
-    for (let y = 0; y < 720; y += 4) ctx.fillRect(0, y, 1280, 2);
+    ctx.beginPath(); for (let y = 0; y < 720; y += 4) ctx.rect(0, y, 1280, 2); ctx.fill();
     const by = (k * 2.5 % 1) * 720;
     ctx.fillStyle = 'rgba(180,240,255,0.12)'; ctx.fillRect(0, by, 1280, 40);
     ctx.fillStyle = `rgba(0,245,255,${0.10 * Math.sin(Math.PI * k)})`; ctx.fillRect(0, 0, 1280, 720);

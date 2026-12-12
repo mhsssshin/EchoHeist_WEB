@@ -1,7 +1,7 @@
 {
   "name": "echo-heist-web",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Echo Heist — 8-Second Loop: solo co-op time-loop stealth puzzle (HTML5, CrazyGames SDK v3)",
   "type": "module",
   "scripts": {

@@ -5,7 +5,7 @@ import { loadSave, save, writeSave } from './core/SaveManager';
 import { Engine } from './core/Engine';
 import { Input } from './core/InputManager';
 import { Audio } from './core/AudioManager';
-import { CanvasRenderer, type ViewState } from './ui/CanvasRenderer';
+import { CanvasRenderer, type ViewState, type ObjIcon } from './ui/CanvasRenderer';
 import { Modals, bindPress, gadgetIcon } from './ui/ModalManager';
 import { CHAMBERS, getLevel, SECTOR_NAMES } from './game/data/chambers';
 import { EchoRecorder } from './game/EchoRecorder';
@@ -54,6 +54,7 @@ class Game {
   autopilot: { loop: number; sim: Sim | null; drv: ScriptDriver | null; delay: number; pause: number } | null = null;
   adEvery = 2;
   lastSecond = -1;
+  introT = 0; // seconds of play since the chamber opened (drives the intro card fade)
 
   async boot() {
     SDK.loadingStart();
@@ -125,6 +126,7 @@ class Game {
     Input.clearLatches();
     this.refreshHudVisibility();
     this.lastSecond = -1;
+    this.introT = 0;
     Audio.setMusicMode('play');
   }
 
@@ -259,6 +261,7 @@ class Game {
   render(alpha: number, dt: number) {
     this.renderer.scale = this.engine.scale; this.renderer.dpr = this.engine.dpr;
     this.readyPulse += dt;
+    if (this.screen === 'play' && this.ctx && this.ctx.rec.phase === 'running' && !this.paused && !Modals.open) this.introT += dt;
     // transitions advance on wall-clock time, the simulation is frozen meanwhile
     if (!this.blurPaused && !this.adBusy) {
       if (this.fxRewind) { this.fxRewind.k += dt / 0.45; if (this.fxRewind.k >= 1) { const fn = this.fxRewind.then; this.fxRewind = null; fn(); } }
@@ -295,7 +298,37 @@ class Game {
       labels: c.kind === 'campaign' && c.lv.id === 1, chamberLabel: this.label(),
       rewind: this.fxRewind, death: this.fxDeath, clear: this.fxClear && this.fxClear.hitstop <= 0 ? { k: this.fxClear.k } : null,
       hint: this.hint ? { pts: this.hint.pts, k: Math.min(1, this.hint.time) } : null,
+      objective: this.objective(), intro: this.intro(),
     };
+  }
+  /** v1.2: one short instruction at a time (tutorial steps in chambers 1-2, then the heist goal) */
+  objective(): { text: string; icon: ObjIcon; col: string } | null {
+    const c = this.ctx; if (!c) return null;
+    const rec = c.rec, sim = rec.sim, camp = c.kind === 'campaign';
+    if (rec.phase === 'clear') return null;
+    if (camp && c.lv.id === 1) {
+      if (rec.loopIndex === 1) {
+        if (rec.phase === 'ready') return { text: t('tut1a'), icon: 'move', col: '#00F5FF' };
+        if (sim.padOcc.some(Boolean)) return { text: t(Input.usedTouch ? 'tut1cT' : 'tut1c'), icon: 'rewind', col: '#00F5FF' };
+        return { text: t('tut1b'), icon: 'pad', col: '#FFB020' };
+      }
+      if (!sim.carrying) return { text: t('tut1d'), icon: 'vault', col: '#FFD166' };
+    }
+    if (camp && c.lv.id === 2 && rec.loopIndex <= 2 && !sim.carrying) return { text: t('tut2'), icon: 'echo', col: '#3B82F6' };
+    if (sim.carrying) return { text: t('objExit'), icon: 'exit', col: '#7CFFB2' };
+    if (rec.isLastLoop && rec.echoes.length) return { text: t('tutLast'), icon: 'echo', col: '#FF8FA3' };
+    return { text: t('objVault'), icon: 'vault', col: '#FFD166' };
+  }
+  intro(): ViewState['intro'] {
+    const c = this.ctx; if (!c || this.screen !== 'play') return null;
+    const a = c.rec.loopIndex > 1 ? 0 : Math.max(0, Math.min(1, 1 - (this.introT - 1.2) / 0.4));
+    if (a <= 0) return null;
+    const camp = c.kind === 'campaign';
+    const head = camp ? `${t('sector')} ${c.lv.sector} · ${t(('s' + c.lv.sector) as LocKey)}` : `${t('daily')} · ${t('stage')} ${c.id}/3`;
+    const name = camp ? `${String(c.lv.id).padStart(2, '0')}  ${c.lv.name.toUpperCase()}` : c.lv.name.toUpperCase();
+    const tipK = ('tip' + c.lv.id + 'h') as LocKey;
+    const hasTip = camp && TIP_IDS.includes(c.lv.id);
+    return { a, head, name, par: t('parN').replace('{n}', String(c.lv.parLoops)), tipHead: hasTip ? `${t('newTag')} · ${t(tipK)}` : undefined, tipBody: hasTip ? t(('tip' + c.lv.id + 'b') as LocKey) : undefined };
   }
   label() {
     const c = this.ctx; if (!c) return '';
@@ -343,6 +376,7 @@ class Game {
     $('bChambers').textContent = t('chambers'); $('bDaily').textContent = t('daily'); $('bLab').textContent = t('lab');
     $('tUndo').textContent = t('undo'); $('tRewind').textContent = t('rewind');
     $('resumeTxt').textContent = t('tapResume');
+    $('hw1').textContent = t('howTo1'); $('hw2').textContent = t('howTo2'); $('hw3').textContent = t('howTo3');
     this.hudCache = '';
   }
 
@@ -538,19 +572,20 @@ class Game {
     writeSave(true);
     const sectorEnd = c.id % 6 === 0 && !save.sectorClaimed[c.lv.sector];
     if (stars === 3 || sectorEnd || c.id === 24) SDK.happytime();
-    this.showResult(stars, loops, info.ticks, earned, unlockMsg, sectorEnd);
+    this.showResult(stars, loops, info.ticks, earned, unlockMsg, sectorEnd, !prev ? t('firstClear') : stars > prevStars ? t('newBest') : '');
   }
 
-  showResult(stars: number, loops: number, ticks: number, earned: number, unlockMsg: string, sectorEnd: boolean) {
+  showResult(stars: number, loops: number, ticks: number, earned: number, unlockMsg: string, sectorEnd: boolean, badge = '') {
     const c = this.ctx!;
     this.paused = true;
     const last = c.id === 24;
     const claimRow = sectorEnd ? `<div class="reward">${t('sectorClear')} · ${t(('s' + c.lv.sector) as LocKey)} · +100 ◆
         <div class="grid2">${Modals.btn({ id: 'rClaim1', label: t('claim1'), onClick: () => { } })}${Modals.btn({ id: 'rClaim2', label: t('claim2'), ad: true, onClick: () => { }, disabled: !SDK.adsAvailable })}</div>
         <div class="note" id="rNote">${SDK.adsAvailable ? '' : t('adUnavailable')}</div></div>` : '';
-    Modals.show('result', `<h1>${t('clear')}</h1>
+    Modals.show('result', `<h1 class="clear">${t('clear')}</h1>
       <div class="stars">${[0, 1, 2].map(i => `<span id="st${i}">★</span>`).join('')}</div>
-      <div class="stats"><div><b>${loops}</b>${t('loopsUsed')}</div><div><b>${c.lv.parLoops}</b>${t('par')}</div><div><b>${(ticks / 60).toFixed(2)}s</b>${t('time')}</div><div><b>+${earned}</b>${t('shards')} ◆</div></div>
+      ${badge ? `<div class="newbest">${badge}</div>` : ''}
+      <div class="stats"><div><b>${loops}</b>${t('loopsUsed')}</div><div><b>${c.lv.parLoops}</b>${t('par')}</div><div><b>${(ticks / 60).toFixed(2)}s</b>${t('time')}</div><div><b class="count" id="rShards">+0</b>${t('shards')} ◆</div></div>
       ${unlockMsg ? `<div class="reward" style="color:#7CFFB2;border-color:#7CFFB2">${unlockMsg}</div>` : ''}
       ${last ? `<div class="reward" style="color:#FFD166;border-color:#FFD166">${t('allClear')}<br><span style="font-size:18px;color:#BFD9EC">${t('thanks')}</span></div>` : ''}
       ${claimRow}
@@ -566,6 +601,7 @@ class Game {
       rClaim2: () => this.rewarded((ok) => { if (ok) this.claimSector(2); else { const n = document.getElementById('rNote'); if (n) n.textContent = t('adUnavailable'); const b = document.getElementById('rClaim2') as HTMLButtonElement; if (b) b.disabled = true; } }),
     });
     for (let i = 0; i < 3; i++) setTimeout(() => { const el = document.getElementById('st' + i); if (el && i < stars) { el.classList.add('on'); Audio.star(i); } }, 250 + i * 260);
+    countUp('rShards', earned, 1000);
   }
   claimSector(mult: number) {
     const c = this.ctx!;
@@ -636,7 +672,7 @@ class Game {
     const next = this.nextChamberId();
     let html = `<h1>${t('chambers')}</h1><div class="sectors">`;
     for (let s = 1; s <= 4; s++) {
-      html += `<div class="sector"><div class="sname"><b>${t('sector')} ${s}</b>${t(('s' + s) as LocKey)}</div>`;
+      html += `<div class="sector s${s}"><div class="sname"><b>${t('sector')} ${s}</b>${t(('s' + s) as LocKey)}</div>`;
       for (const c of CHAMBERS.filter(c => c.sector === s)) {
         const r = save.cleared[c.id], un = this.unlocked(c.id);
         html += `<button class="ch ${un ? '' : 'locked'} ${c.id === next && un ? 'next' : ''}" id="ch${c.id}" ${un ? '' : 'disabled'} title="${c.name}">${String(c.id).padStart(2, '0')}<small>${r ? '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars) : un ? '☆☆☆' : '🔒'}</small></button>`;
@@ -756,12 +792,25 @@ class Game {
   }
 }
 
+/** "+0" -> "+n" ticker on result sheets */
+function countUp(id: string, n: number, delay: number) {
+  const t0 = performance.now() + delay;
+  const step = () => {
+    const el = document.getElementById(id); if (!el) return;
+    const k = Math.max(0, Math.min(1, (performance.now() - t0) / 600));
+    el.textContent = '+' + Math.round(n * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 function setLoad(p: number) { const el = document.getElementById('lbarFill'); if (el) el.style.width = p + '%'; }
 
 // portrait phones: hint to rotate (the game still letterboxes and plays)
 function rotateHint() { const r = document.getElementById('rotate')!; const portrait = innerHeight > innerWidth * 1.1 && matchMedia('(pointer:coarse)').matches; r.classList.toggle('hidden', !portrait); r.textContent = portrait ? t('rotate') : ''; }
 addEventListener('resize', rotateHint);
 
+const TIP_IDS = [1, 2, 3, 4, 5, 7, 10, 13, 14, 15, 16, 19, 20];
 const game = new Game();
 game.boot().then(rotateHint).catch((e) => { console.error(e); document.getElementById('loading')!.textContent = 'Error: ' + e; });
 void SECTOR_NAMES;
