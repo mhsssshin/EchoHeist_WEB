@@ -39,32 +39,37 @@ test hooks and unlock all chambers, `?manual=1` frames advanced by tests, `?adfa
 ## Build and release
 ```bash
 npm run build          # tsc --noEmit + vite build -> dist/ (relative paths, base './')
-npm run release        # build + scripts/zip_release.mjs -> release/echo-heist-web-v1.0.0.zip
+npm run release        # build + scripts/zip_release.mjs -> release/echo-heist-web-v1.1.0.zip
 ```
 `zip_release.mjs` puts `index.html` at the zip root, rejects absolute asset paths and checks the CrazyGames limits
-(≤ 20 MB initial download, ≤ 1,500 files). Current build: 5 files, ~135 KB; zip ~51 KB.
-Upload that zip as the HTML5 build on the CrazyGames developer portal.
+(≤ 20 MB initial download, ≤ 1,500 files). It is pure Node (no `zip` CLI), so it runs on Windows too.
+Current build: 5 files, ~155 KB; zip ~58 KB. The zip is committed: upload `release/echo-heist-web-v1.1.0.zip`
+as the HTML5 build on the CrazyGames developer portal.
 
 ## Tests
 ```bash
 npm test               # node: 24-chamber solver (Lv1 + Lv4), daily vaults, frame-rate determinism, echo replay, mechanics
 npm run test:e2e       # headless Chromium vs dist/ (run `npm run build` first): 20 tests — onboarding, input, ads/adblock
                        # fallbacks, equal-size reward buttons, 4 QA resolutions, save, SDK call log, locale, mute
+node tests/e2e_extra.mjs  # 11 edge cases: all 24 chambers, daily stages, render cost, input spam, pause during
+                       # rewind, resize, corrupt saves, overflow, mobile joystick + rewind, tap after joystick, keyboard Enter
 ```
 Reports: `tests/sim-report.json`, `tests/e2e-report.json`; screenshots: `docs/screens/`. QA mapping: `docs/QA_CHECKLIST.md`.
-Playwright needs Chromium (`npx playwright install chromium`).
+Playwright needs Chromium (`npx playwright install chromium`), or set `CHROME=<path to an installed Chrome>`.
 
 ## Store assets
 `store_assets/`: covers (1920×1080, 800×1200, 800×800), preview videos (1920×1080, 1080×1620) and `listing.md`
 (title, descriptions, controls, tags, category, submission settings).
 ```bash
-npm run covers                                              # covers from a real in-game scene (scripts/cover_entry.ts)
+npm run covers                 # covers from a real in-game scene (scripts/cover_entry.ts)
 npm run build
-node scripts/record_preview.mjs c01 /tmp/eh_frames/c01      # also: c07, rep12 (real gameplay, manual clock + autopilot)
-node scripts/make_covers.mjs 1080 1620 /tmp/eh_port/cover_1080x1620.png && python3 scripts/portrait_cards.py
-scripts/encode_preview.sh landscape /tmp/eh_frames store_assets/preview_landscape_1920x1080.mp4
-scripts/encode_preview.sh portrait  /tmp/eh_frames store_assets/preview_portrait_1080x1620.mp4
+npm run store_assets           # both preview videos (scripts/make_store_assets.mjs; set CHROME=<path to Chrome>)
 ```
+The videos are real gameplay from `dist/` in real time, driven by each chamber's verified solution (autopilot
+hook, `?test=1` only), encoded in the browser with WebCodecs (H.264) and muxed by `mp4-muxer`: no ffmpeg needed.
+They open and close on the covers; the portrait version frames the full game view between the title and a caption.
+
+![Landscape cover](store_assets/cover_landscape_1920x1080.png)
 
 ## Structure
 ```
@@ -78,7 +83,7 @@ src/game/Bot.ts            ScriptDriver for verified solutions (tests, attract m
 src/game/DailyGenerator.ts seeded daily vault generator (bot-verified)
 src/sdk/CrazyGamesAdapter.ts SDK v3 wrapper with stub/fallbacks (ads, data, settings, locale, happytime)
 src/ui/                    CanvasRenderer (arena, echoes, timeline, FX), ModalManager
-scripts/                   zip_release, covers, preview recording/encoding
+scripts/                   zip_release, covers, store videos (make_store_assets + store_tool/store_lib)
 tests/                     simulation suite, e2e suite, static server
 ```
 Save key: `echo_heist_save_v1` (via `SDK.data`, localStorage fallback).

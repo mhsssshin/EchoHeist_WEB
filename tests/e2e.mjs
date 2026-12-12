@@ -10,7 +10,7 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 const SHOTS = 'docs/screens'; mkdirSync(SHOTS, { recursive: true });
 const PORT = 4700 + Math.floor(Math.random() * 200);
 const srv = await serve('dist', PORT);
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 const results = existsSync('tests/e2e-report.json') ? JSON.parse(readFileSync('tests/e2e-report.json', 'utf8')) : {};
 const T0 = Date.now();
 

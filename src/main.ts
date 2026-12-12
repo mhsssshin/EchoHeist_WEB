@@ -6,7 +6,7 @@ import { Engine } from './core/Engine';
 import { Input } from './core/InputManager';
 import { Audio } from './core/AudioManager';
 import { CanvasRenderer, type ViewState } from './ui/CanvasRenderer';
-import { Modals, gadgetIcon } from './ui/ModalManager';
+import { Modals, bindPress, gadgetIcon } from './ui/ModalManager';
 import { CHAMBERS, getLevel, SECTOR_NAMES } from './game/data/chambers';
 import { EchoRecorder } from './game/EchoRecorder';
 import { Sim } from './game/Simulation';
@@ -357,17 +357,19 @@ class Game {
       if (this.screen === 'title' && a === 'confirm' && !Modals.open) { Input.take('confirm'); this.playFromTitle(); return; }
       if (this.blurPaused) { this.unblur(); }
     };
-    const tap = (id: string, fn: () => void) => $(id).addEventListener('click', (e) => { e.stopPropagation(); Audio.unlock(); Audio.click(); fn(); });
+    const tap = (id: string, fn: () => void) => bindPress($(id), () => { Audio.unlock(); Audio.click(); fn(); });
     tap('bPlay', () => this.playFromTitle());
     tap('bChambers', () => this.openMap());
     tap('bDaily', () => this.openDaily());
     tap('bLab', () => this.openLab());
     tap('bTitleMute', () => this.toggleMute());
-    tap('bMute', () => this.toggleMute());
-    tap('bPause', () => { if (this.screen === 'replay') this.endReplay(); else this.openPause(); });
-    tap('bRewind', () => Input.press('rewind'));
-    tap('bUndo', () => Input.press('undo'));
-    tap('bHint', () => this.openHint());
+    // in-play HUD buttons: see bindPress (reliable after joystick drags, no ghost clicks)
+    const press = (id: string, fn: () => void) => bindPress($(id), () => { Audio.unlock(); Audio.click(); fn(); });
+    press('bMute', () => this.toggleMute());
+    press('bPause', () => { if (this.screen === 'replay') this.endReplay(); else this.openPause(); });
+    press('bRewind', () => Input.press('rewind'));
+    press('bUndo', () => Input.press('undo'));
+    press('bHint', () => this.openHint());
     // gadget button: fire on press, not release
     const gb = $('bGadget');
     gb.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Audio.unlock(); Input.usedTouch = true; Input.press('gadget'); });

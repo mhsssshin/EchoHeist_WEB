@@ -20,6 +20,28 @@ export function gadgetIcon(g: GadgetId | string, size = 36): string {
   return `<svg width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true">${body[g] || ''}</svg>`;
 }
 
+/**
+ * Reliable button activation for mouse, touch and keyboard. Fires on pointerup of a press that began on
+ * the element (mobile browsers can drop the synthetic click right after a joystick drag), cancels the
+ * touch's synthetic click so it cannot ghost-hit whatever opens underneath, and keeps keyboard
+ * activation (Enter/Space produce a click with detail 0).
+ */
+export function bindPress(el: HTMLElement, fn: () => void) {
+  let down = -1;
+  el.addEventListener('pointerdown', (e) => { if (e.button === 0 || e.pointerType !== 'mouse') down = e.pointerId; });
+  el.addEventListener('pointercancel', () => { down = -1; });
+  el.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== down) return;
+    down = -1;
+    const r = el.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return; // dragged off
+    e.stopPropagation();
+    fn();
+  });
+  el.addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); });
+  el.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0) fn(); });
+}
+
 export class ModalManager {
   open = '';
   private toastTimer = 0;
@@ -31,7 +53,8 @@ export class ModalManager {
     sheet.innerHTML = html;
     for (const [id, fn] of Object.entries(buttons)) {
       const el = document.getElementById(id);
-      if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if ((el as HTMLButtonElement).disabled) return; fn(); });
+      if (!el) continue;
+      bindPress(el, () => { if ((el as HTMLButtonElement).disabled || this.open !== name) return; fn(); });
     }
     $('modal').classList.remove('hidden');
     this.open = name;

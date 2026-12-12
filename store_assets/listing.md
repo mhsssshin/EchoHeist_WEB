@@ -66,7 +66,10 @@ The covers show only the game title over a real in-game scene drawn by the game'
 ## Preview videos (in this folder)
 | File | Size | Content |
 |---|---|---|
-| preview_landscape_1920x1080.mp4 | 1920×1080, 16.3 s, 30 fps, H.264, no audio, 3.4 MB | Cover first frame → Chamber 01: loop 1 stands on the pad, rewind, loop 2's echo holds the door while the player grabs the vault → Chamber 07: an echo's Prism Shield blocks the laser while the player runs the corridor → Chamber 12 Master Replay: three echoes (pad holder, two shields) and the live run clear the vault together |
-| preview_portrait_1080x1620.mp4 | 1080×1620 (2:3), 16.2 s, 30 fps, H.264, no audio, 1.9 MB | Same footage letterboxed into a portrait card: title above, full gameplay view (HUD included, nothing cropped) in the middle, a caption per scene below |
+| preview_landscape_1920x1080.mp4 | 1920×1080, 21.0 s, 30 fps, H.264, no audio, 6.6 MB | Cover → Chamber 01: loop 1 stands on the pad, rewind, the echo holds the door while the player grabs the vault → Chamber 07: an echo's Prism Shield blocks the laser while the player runs the corridor → Chamber 12 Master Replay: four echoes clear the vault together → cover |
+| preview_portrait_1080x1620.mp4 | 1080×1620 (2:3), 21.1 s, 30 fps, H.264, no audio, 4.1 MB | Same scenes in a portrait card: title on top, the full gameplay view (HUD included, nothing cropped) in the middle, a caption per scene below |
 
-All footage is real gameplay rendered by the production build, driven through each chamber's verified solution (scripts/record_preview.mjs).
+All footage is real gameplay from the production build in real time, driven through each chamber's verified solution; setup loops are skipped while the recorder is paused. Regenerate with `npm run build && npm run store_assets` (covers: `npm run covers`).
+
+## Upload file
+`release/echo-heist-web-v1.1.0.zip` (57.5 KB, 5 files, `index.html` at the zip root, relative asset paths). Build it again with `npm run release`.

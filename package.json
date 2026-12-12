@@ -14,10 +14,11 @@
     "screens": "node tests/screens.mjs",
     "covers": "node scripts/make_covers.mjs",
     "release": "npm run build && node scripts/zip_release.mjs",
-    "preview_video": "node scripts/record_preview.mjs"
+    "store_assets": "node scripts/make_store_assets.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.25.12",
+    "mp4-muxer": "^5.2.2",
     "playwright": "^1.57.0",
     "typescript": "^5.6.3",
     "vite": "^6.0.0"
