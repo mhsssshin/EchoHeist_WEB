@@ -76,11 +76,17 @@ in vault 22. There is no "Play" text, border, store icon or logo.
 ## Preview videos (in this folder)
 | File | Size | Content |
 |---|---|---|
-| preview_landscape_1920x1080.mp4 | 1920×1080, 24.0 s, 30 fps, H.264, no audio, 10.3 MB | Cover → vault 01 alone ("10 seconds to crack the vault") → loop 2 with the first echo breaks the core → vault 12: the crew splits up on the shield pylons → vault 24: six selves break Omega Core → cover |
-| preview_portrait_1080x1620.mp4 | 1080×1620 (2:3), 24.1 s, 30 fps, H.264, no audio, 5.8 MB | Same scenes in a portrait card: title on top, the full gameplay view (HUD included, nothing cropped) in the middle, a caption per scene below |
+| preview_landscape_1920x1080.mp4 | 1920×1080, 19.9 s, 30 fps, H.264, no audio, 6.9 MB | Cover → vault 01 alone ("10 seconds to crack the vault") → loop 2 with the first echo breaks the core → vault 12: the crew splits up on the shield pylons → vault 24: six selves break Omega Core → closing card |
+| preview_portrait_1080x1620.mp4 | 1080×1620 (2:3), 20.0 s, 30 fps, H.264, no audio, 4.9 MB | Same scenes in a portrait card: title on top, the full gameplay view (HUD included, nothing cropped) in the middle, a caption per scene below |
+
+Both files are cut to the portal's 20 s cap: the capture was 24.0 s, and the 15.05–19.15 s stretch was removed by a
+re-encode (libx264, CRF 20, `yuv420p`, no audio, faststart) so the vault-24 crack and the closing card both survive.
+The untrimmed capture is kept outside the repo.
 
 All footage is real gameplay from the production build in real time, driven by the AutoPilot crew. Setup loops are
-skipped while the recorder is paused. Regenerate with `npm run build && npm run store_assets` (covers: `npm run covers`).
+skipped while the recorder is paused. Regenerate with `npm run build && npm run store_assets` (covers: `npm run covers`)
+— note that the script as committed records 24 s, so a fresh run writes files over the 20 s cap again; see
+`IMPROVEMENTS.md` (P2).
 
 ## Upload file
 `release/echo-heist-web-v2.0.0.zip` (60.1 KB, 5 files, `index.html` at the zip root, relative asset paths). Rebuild it with `npm run release`.
