@@ -1,21 +1,21 @@
-// DOM overlays: modal sheets (pause, results, out-of-loops, hint/ad offers, sector map, gadget lab,
+// DOM overlays: modal sheets (pause, results, out-of-loops / overclock offers, vault map, upgrade lab,
 // daily vault), the input-blocking ad spinner and toasts.
-import type { GadgetId } from '../game/types';
 import { t } from '../game/data/locales';
 
 const $ = (id: string) => document.getElementById(id)!;
 
 export interface Btn { label: string; onClick: () => void; cls?: string; ad?: boolean; cost?: number; disabled?: boolean; id?: string }
 
-export function gadgetIcon(g: GadgetId | string, size = 36): string {
+/** Upgrade Lab / HUD icons (power, rate, armor, dash) */
+export function upgradeIcon(g: string, size = 36): string {
   const s = size;
-  const c: Record<string, string> = { dash: '#00F5FF', shield: '#C4B5FD', emp: '#FACC15', lure: '#34D399' };
+  const c: Record<string, string> = { power: '#FF4D6D', rate: '#FFD166', armor: '#7CFFB2', dash: '#00F5FF' };
   const col = c[g] || '#fff';
   const body: Record<string, string> = {
+    power: `<circle cx="20" cy="20" r="13" fill="none" stroke="${col}" stroke-width="3"/><circle cx="20" cy="20" r="4" fill="${col}"/><path d="M20 2 V11 M20 29 V38 M2 20 H11 M29 20 H38" stroke="${col}" stroke-width="3"/>`,
+    rate: `<path d="M6 12 H26 L34 16 L26 20 H6 Z" fill="${col}"/><path d="M6 22 H26 L34 26 L26 30 H6 Z" fill="${col}" opacity=".6"/>`,
+    armor: `<path d="M20 4 L33 9 L31 23 Q28 31 20 36 Q12 31 9 23 L7 9 Z" fill="none" stroke="${col}" stroke-width="3.5"/><path d="M14 19 L19 24 L27 14" fill="none" stroke="#fff" stroke-width="3"/>`,
     dash: `<path d="M6 22 L22 22 L18 30 L34 16 L20 16 L24 8 Z" fill="${col}"/>`,
-    shield: `<path d="M20 4 L33 9 L31 23 Q28 31 20 36 Q12 31 9 23 L7 9 Z" fill="none" stroke="${col}" stroke-width="3.5"/><path d="M20 11 L27 14 L26 22 Q24 27 20 30" fill="none" stroke="#fff" stroke-width="2.5"/>`,
-    emp: `<circle cx="20" cy="20" r="6" fill="${col}"/><circle cx="20" cy="20" r="11.5" fill="none" stroke="${col}" stroke-width="2.5"/><circle cx="20" cy="20" r="17" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="4 4"/>`,
-    lure: `<path d="M8 15 L14 15 L22 8 L22 32 L14 25 L8 25 Z" fill="${col}"/><path d="M26 13 Q31 20 26 27" fill="none" stroke="${col}" stroke-width="3"/><path d="M30 9 Q38 20 30 31" fill="none" stroke="${col}" stroke-width="2.5"/>`,
   };
   return `<svg width="${s}" height="${s}" viewBox="0 0 40 40" aria-hidden="true">${body[g] || ''}</svg>`;
 }

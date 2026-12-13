@@ -1,4 +1,8 @@
-// Shared types for the deterministic time-loop simulation (PRD §7).
+// Shared types for the deterministic time-loop arena simulation (v2 "Crew of One").
+//
+// Core idea kept from v1: every loop you play is recorded and replays beside you as an Echo.
+// Everything else is new: each vault has a Vault Core that must be destroyed inside ONE loop,
+// which no single run can do alone, so the crew is built loop by loop out of your own echoes.
 
 export const TILE = 64;
 export const COLS = 20;
@@ -7,84 +11,56 @@ export const ARENA_W = COLS * TILE; // 1280
 export const ARENA_H = ROWS * TILE; // 704
 export const FIXED_DT = 1 / 60;
 export const MAX_FRAME_DT = 0.05;
-export const LOOP_TICKS = 480; // 8.0 s
-export const RELAY_TICKS = 660; // 11.0 s with a Chrono Relay
-export const BODY_R = 16; // hazard radius (px)
-export const BODY_HALF = 15; // collision half-size (px)
-export const SPEED = 4; // px per tick (240 px/s)
+export const LOOP_TICKS = 600; // 10.0 s
+export const BODY_R = 15; // agent radius (px)
+export const SPEED = 3.7; // px per tick (222 px/s)
 
-export type GadgetId = 'dash' | 'shield' | 'emp' | 'lure';
-export const GADGET_IDS: GadgetId[] = ['dash', 'shield', 'emp', 'lure'];
-
-/** One recorded tick of a loop (PRD §7.1). */
+/** One recorded tick of a loop. Echoes replay position + dash; aiming and firing are re-simulated. */
 export interface TickSample {
   x: number;
   y: number;
-  angle: number;
-  gadgetActive: boolean;
-  gadgetTrigger: boolean;
-  gadgetType: GadgetId;
+  angle: number; // facing (movement direction), render only
+  dash: boolean; // dashing this tick (invulnerable)
 }
 
 /** A finished loop that now replays as an Echo. */
 export interface Recording {
   samples: TickSample[];
-  /** shield ticks still running when the loop ended early: the echo keeps holding it */
-  tailShield: number;
-  /** gadget level snapshot (stats of the echo's shield width etc.) */
-  levels: GadgetLevels;
+  /** why the loop ended: time ran out, the agent went down, or the player rewound early */
+  end: 'time' | 'down' | 'rewind';
+  /** upgrade snapshot used by this echo (damage, fire rate, armor) */
+  levels: UpgradeLevels;
 }
 
 /** What the live player does on one tick. Sampled once per fixed tick, never per frame. */
 export interface InputFrame {
   mx: number;
   my: number;
-  gadget: boolean;
-  select?: GadgetId | null;
+  dash: boolean;
 }
 
-export type GadgetLevels = Record<GadgetId, number>;
+export type UpgradeId = 'power' | 'rate' | 'armor' | 'dash';
+export const UPGRADE_IDS: UpgradeId[] = ['power', 'rate', 'armor', 'dash'];
+export type UpgradeLevels = Record<UpgradeId, number>;
 
 export interface Pt { x: number; y: number }
 
-/** PRD §7.2 schema (+ fields for the remaining mechanics). Tile units unless noted. */
-export interface ChamberDef {
-  id: number;
-  sector: 1 | 2 | 3 | 4 | 0; // 0 = daily vault
-  name: string;
-  maxLoops: number;
-  parLoops: number;
-  gridSize: { cols: 20; rows: 11 };
-  walls: [number, number, number, number][];
-  spawn: Pt;
-  vault: Pt;
-  exit: Pt;
-  pads: { id: string; x: number; y: number; targets: string[] }[];
-  doors: { id: string; x: number; y: number; orientation: 'H' | 'V'; mode: 'any' | 'all'; invert: boolean }[];
-  lasers: { x: number; y: number; angleDeg: number; cycleSec?: number; phase?: number }[];
-  drones: { waypoints: Pt[]; speed: number; fovDeg: number; range?: number; faceDeg?: number; sweepDeg?: number }[];
-  terminals: { x: number; y: number; group: string; targets: string[] }[];
-  pits: Pt[];
-  bridges: Pt[];
-  switches: Pt[];
-  relays: Pt[];
-  emitters: Pt[];
-  gadgets: GadgetId[]; // field-issued gadgets (the solution needs at most these)
-  hintPath: Pt[];
-  labels?: { x: number; y: number; key: string; loop: number }[];
-}
+export type EnemyKind = 'drone' | 'turret' | 'guard' | 'factory' | 'bomber' | 'sentry' | 'pylon';
 
 export type SimEvent =
-  | { k: 'pad'; on: boolean; x: number; y: number }
-  | { k: 'door'; open: boolean; x: number; y: number }
-  | { k: 'gadget'; g: GadgetId; x: number; y: number; who: number; r?: number }
-  | { k: 'vault'; x: number; y: number }
-  | { k: 'relay'; x: number; y: number }
-  | { k: 'term'; x: number; y: number }
-  | { k: 'bridge'; on: boolean }
-  | { k: 'dead'; cause: 'laser' | 'drone' | 'fall'; x: number; y: number }
-  | { k: 'clear'; x: number; y: number }
-  | { k: 'spot'; x: number; y: number };
+  | { k: 'shot'; x: number; y: number; a: number; who: number }
+  | { k: 'hit'; x: number; y: number; dmg: number; core: boolean }
+  | { k: 'block'; x: number; y: number }
+  | { k: 'kill'; x: number; y: number; kind: EnemyKind }
+  | { k: 'hurt'; x: number; y: number; who: number }
+  | { k: 'down'; x: number; y: number; who: number }
+  | { k: 'dash'; x: number; y: number; who: number }
+  | { k: 'eshot'; x: number; y: number }
+  | { k: 'boom'; x: number; y: number; r: number }
+  | { k: 'spawn'; x: number; y: number; kind: EnemyKind }
+  | { k: 'unshield'; x: number; y: number }
+  | { k: 'coreFire'; x: number; y: number }
+  | { k: 'clear'; x: number; y: number };
 
-export const ECHO_COLORS = ['#3B82F6', '#F43F5E', '#F59E0B', '#10B981', '#A855F7', '#EC4899'];
+export const ECHO_COLORS = ['#3B82F6', '#F43F5E', '#F59E0B', '#10B981', '#A855F7', '#EC4899', '#22D3EE', '#F97316'];
 export const PLAYER_COLOR = '#00F5FF';

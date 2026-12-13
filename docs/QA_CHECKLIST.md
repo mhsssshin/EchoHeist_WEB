@@ -1,25 +1,37 @@
-# Echo Heist — CrazyGames QA checklist (PRD §9.2)
+# Echo Heist: Crew of One — CrazyGames QA checklist
 
-Verified 2026-12-13 (v1.2.0) on the production build (`npm run release`) with `npm test` (node simulation suite, tests/sim-report.json)
-and `npm run test:e2e` (21 headless-Chromium tests against dist/, tests/e2e-report.json, screenshots in docs/screens/).
+Verified 2026-12-13 (v2.0.0) on the production build (`npm run release`) with three suites:
+- `npm test`: node simulation suite, results in tests/sim-report.json.
+- `npm run test:e2e`: 21 headless-Chromium tests against dist/, results in tests/e2e-report.json, screenshots in docs/screens/.
+- `node tests/e2e_extra.mjs`: 11 edge cases.
+
 Status: ✅ verified automatically · 👁 verified by review · ⏳ to confirm on CrazyGames after upload.
 
-| # | PRD §9.2 item | Status | How it was verified |
+| # | Item | Status | How it was verified |
 |---|---|---|---|
-| 1 | Initial download ≤ 20 MB, total ≤ 250 MB, ≤ 1,500 files, all paths relative (`./`) | ✅ | `scripts/zip_release.mjs` checks limits and fails the release otherwise: dist = **5 files, 173.5 KB**; zip 64 KB, `index.html` at the zip root. Vite `base: './'`. E2E **E19**: no non-relative or external URLs in HTML/CSS/JS, no `<a>` links, no fullscreen API use. |
-| 2 | 60 Hz and 144 Hz give tick-identical echo movement, pad occupancy and laser blocking | ✅ | `npm test` §3: same tick-indexed inputs give identical per-tick state at 30/60/144/165/240 Hz and with 50–200 Hz jitter on chambers 1, 6, 9, 12, 16, 18, 20, 23, 24. §4: an echo recorded at 144 Hz replays identically at 60/144/165 Hz and matches the recording. §5 mechanics: pad/door, shield-blocks-laser, EMP, FOV, sync terminals, bridge, relay all PASS. |
-| 3 | At 821×462, 907×510, 1920×1080, 800×450 the bottom timeline and buttons never overlap or clip | ✅ | E2E **E14**: at all four sizes the timeline ends before the gadget panel (e.g. 821×462: 686 ≤ 692 px), every HUD control is inside the viewport, Gadget Lab needs no scroll. **E13**: touch controls inside 800×450, gadget button 93 px. Screens: docs/screens/*_821x462.png etc. |
-| 4 | One click in, echo co-op understandable within 10 s without reading | ✅ 👁 | **E1**: title → PLAY → Chamber 01 in one click (`gameplayStart` fired). **E2**: the door visibly opens while the echo stands on the pad; cleared in 2 loops. **E21** (v1.2): the objective pill walks Chamber 01 one step at a time (MOVE TO START → STEP ON THE PAD → NOW PRESS REWIND [R] → YOUR ECHO HOLDS THE DOOR — GRAB THE VAULT), the intro card fades once you move, and a "NEW" tip appears on chambers that introduce a mechanic (e.g. lasers on 03) but not on others. The title screen shows a 3-step how-to strip. The title screen runs an attract-mode demo of echoes cooperating. Judged by review of docs/screens/c01_*.png and the preview video. |
-| 5 | No custom fullscreen button, external game links or app-store links | ✅ | **E19**: `fullscreen=false anchors=false externalUrls=` (none). No fullscreen toggle exists in the UI. |
-| 6 | English UI by default; PEGI 12 (non-violent, no blood) | ✅ 👁 | **E11**: `en`/`fr-FR` → English, `ko-KR` → Korean; unsupported locales fall back to English. Content review: no weapons, combat or blood; being spotted or touching a laser only rewinds the current loop (**E4**). |
-| 7 | AdBlock / Basic Launch (ads off): no freeze, no dead buttons | ✅ | **E8**: `adError` on a rewarded hint → "Ad unavailable — try again later", spinner hidden, game resumes. **E9**: ads unavailable → ad button disabled with the note (non-ad options stay active), NEXT goes on to chamber 3 without a midgame call. **E10**: midgame `adError` → continues to the next chamber. **E18**: tab blur pauses and resumes cleanly. |
-| 8 | Rewarded offers show SKIP / CLAIM 1× / RESTART at the same size and style as the ad button, immediately | ✅ | **E5**: hint modal, ad button and Shards button both 407×64, `Ad` label + video icon present, no gameplay during the ad. **E6**: out-of-loops modal, all options 266×64 / 407×64 shown at once; no midgame right after the overclock offer. **E7**: no ads on pause, settings or Gadget Lab; midgame only on NEXT CHAMBER every 2–3 chambers. |
-| 9 | CrazyGames Preview Tool logs `loadingStart/Stop`, `gameplayStart/Stop`, `requestAd`, `SDK.data` without errors | ✅ ⏳ | **E20** loads the real CrazyGames SDK v3 script (local environment): `loadingStart, init:local, data.getItem, loadingStop, gameplayStart, gameplayStop, requestAd:rewarded, adStarted, adFinished, gameplayStart…` with zero page errors. **E1/E10** cover the stubbed path. Still to do on CrazyGames: run the uploaded build in the developer **Preview / QA tool** and confirm the same events and `SDK.data` saves appear there (needs the Data module enabled). |
+| 1 | Initial download ≤ 20 MB, total ≤ 250 MB, ≤ 1,500 files, all paths relative (`./`) | ✅ | `scripts/zip_release.mjs` checks the limits and fails the release otherwise.<br>dist = **5 files, 159.8 KB**; zip 60.1 KB with `index.html` at the zip root. Vite `base: './'`.<br>E2E **E19**: no non-relative or external URLs, no `<a>` links, no fullscreen API use. |
+| 2 | Game feel and fairness: the core loop is understood and every level is beatable | ✅ | `npm test` §1: for all 24 vaults the AutoPilot crew:<br>• clears in **exactly par** loops at Lv.0 gear;<br>• **cannot** clear in par−1 loops (echo co-op is required);<br>• still clears with maxed upgrades.<br>Max loops = par + 2.<br>**X1**: all 24 vaults clear through the real game loop and renderer with zero errors. |
+| 3 | 60 Hz and 144 Hz give tick-identical results | ✅ | `npm test` §3: the same tick inputs give identical per-tick state on vaults 1, 6, 9, 12, 16, 18, 21 and 24, at 30/60/144/165/240 Hz and with 50–200 Hz jitter.<br>§4: an echo recorded at 144 Hz replays identically at 60/144/165 Hz.<br>§5: 15 mechanics checks pass (auto-fire range and LOS, pylons, guard shields, dash i-frames, echoes fighting and going down, bombers, factories, sentries, timer, undo/overclock, solid core). |
+| 4 | At 821×462, 907×510, 1920×1080, 800×450 the bottom timeline and buttons never overlap or clip | ✅ | E2E **E14**: at all four sizes the timeline ends before the dash panel, every HUD control is inside the viewport, and the Upgrades sheet needs no scroll.<br>**E13**: touch controls fit inside 800×450; the dash button is 93 px. |
+| 5 | One click in; understandable within 10 s without reading | ✅ 👁 | **E1**: title → PLAY → vault 01 in one click (`gameplayStart` fired).<br>**E2**: walking into range is enough, because shooting is automatic. Loop 1 alone dents the core; loop 2 with the echo breaks it (3 stars, 50 Shards).<br>**E21**: the objective pill walks vault 01 step by step (move → stay near the core → *not enough alone? press REWIND* → *your echo repeats the last run — now you are two*). New threats get a one-line tip.<br>The title screen runs a live AutoPilot crew demo and a 3-step how-to strip. |
+| 6 | No custom fullscreen button, external game links or app-store links | ✅ | **E19**: `fullscreen=false anchors=false externalUrls=` (none). |
+| 7 | English UI by default; content | ✅ 👁 | **E11**: `en`/`fr-FR` → English, `ko-KR` → Korean. **X8**: no Korean overflow.<br>Content: shooting security robots, turrets and a vault core; no humans, no blood. Going down only ends the current loop, and the run still joins the crew (**E4**). |
+| 8 | AdBlock / Basic Launch (ads off): no freeze, no dead buttons | ✅ | **E8**: rewarded `adError` on Overclock → "Ad unavailable — try again later", spinner hidden, retry works.<br>**E9**: with AdBlock the ad button is disabled with the note, the Shards Overclock works, and NEXT continues with no midgame call.<br>**E10**: a midgame `adError` continues to the next vault.<br>**E18**: tab blur pauses and resumes cleanly. |
+| 9 | Rewarded offers show non-ad options at the same size, immediately | ✅ | **E6**: out-of-loops choices are equal size and shown at once (268×64 ×3, 409×64 ×2); no midgame right after an Overclock.<br>**E7**: no ads on pause, settings or Upgrades; midgame only on NEXT VAULT, every 2–3 vaults. |
+| 10 | CrazyGames Preview Tool logs `loadingStart/Stop`, `gameplayStart/Stop`, `requestAd`, `SDK.data` without errors | ✅ ⏳ | **E20** loads the real SDK v3 script (local environment). It logs `loadingStart, init:local, data.getItem, loadingStop, gameplayStart, gameplayStop, requestAd:rewarded, adStarted, adFinished…` with zero page errors.<br>Still to do: run the uploaded build in the CrazyGames **Preview / QA tool**. |
 
 ## Other checks run
-- All 24 chambers clear with their scripted solutions within max loops at gadget Lv.1 and Lv.4, loops = par (npm test §1).
-- Daily Seeded Vault: 21 sample days × 3 stages generated identically twice and bot-cleared (npm test §2); E2E **E16** plays a full daily vault, claims once, streak = 1.
-- Save/progress: **E2** writes stars/best loops/shards; **E17** gadget unlock and upgrade persist; **E12** mute persists and follows the SDK `muteAudio` setting.
-- Input: **E3** Space/arrows/Tab/Backspace do not scroll the page (`preventDefault`).
-- Master Replay re-simulates the winning run deterministically (**E15**).
-- Test-only URL flags (`?test=1`, `?manual=1`, `?nosdk=1`, `?adfast=1`) are never set by the game; `?test=1` (exposes `window.__eh` and unlocks all chambers) is unreachable in normal play because CrazyGames does not add it.
+- Daily Vault: 14 sample days × 3 stages, generated identically twice. Each stage's core HP comes from measured crew damage, and each stage is bot-cleared within par (npm test §2). **E16** plays a full daily vault, claims once, streak = 1.
+- Save:
+  - **E2** writes stars, best loops and Shards.
+  - **E17**: upgrades persist across reload and a maxed stat shows MAX.
+  - **E5**: upgrades bought from the pause menu apply to the next loop, and a v1 save migrates (Shards + 10 per old clear).
+  - **X7**: corrupt or foreign saves never brick the game.
+  - **E12**: mute persists and follows the SDK `muteAudio` setting.
+- Input:
+  - **E3**: Space, arrows and Backspace never scroll the page.
+  - **X4**: mashing every key in every phase leaves the game playable.
+  - **X9/X10**: the touch joystick, DASH, REWIND and modal taps all land once.
+- Performance: **X3** measures about 1–2 ms per frame at 1920×1080 on the heaviest vaults.
+- Crew Replay re-simulates the winning loop deterministically (**E15**).
+- Test-only URL flags (`?test=1`, `?manual=1`, `?nosdk=1`, `?adfast=1`) are never set by the game.

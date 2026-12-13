@@ -115,19 +115,24 @@ class AudioManager {
 
   click() { this.tone(880, 0.05, 'square', 0.12); }
   tick(urgent: boolean) { this.tone(urgent ? 1320 : 990, 0.035, 'sine', urgent ? 0.16 : 0.07); }
-  pad(on: boolean) { on ? (this.tone(440, 0.07, 'square', 0.12), this.tone(660, 0.08, 'square', 0.1, undefined, 0.05)) : this.tone(330, 0.08, 'square', 0.08); }
-  door(open: boolean) { this.noise(0.22, 0.2, 'bandpass', open ? 600 : 1800, open ? 2400 : 400); this.tone(open ? 110 : 90, 0.2, 'sawtooth', 0.08); }
   dash() { this.noise(0.18, 0.28, 'highpass', 800, 5000); }
-  shieldUp() { this.tone(300, 0.25, 'sawtooth', 0.1, 900); this.tone(600, 0.3, 'sine', 0.1, 1200); }
-  emp() { this.tone(160, 0.55, 'sine', 0.45, 35); this.noise(0.45, 0.3, 'lowpass', 1800, 120); this.tone(2400, 0.2, 'square', 0.05, 300); }
-  lure() { for (let i = 0; i < 3; i++) this.tone(940, 0.18, 'sine', 0.18 / (i + 1), 900, i * 0.16); }
-  vault() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.22, undefined, i * 0.06)); }
-  relay() { [660, 880, 1320].forEach((f, i) => this.tone(f, 0.12, 'sine', 0.2, undefined, i * 0.05)); }
-  term() { this.tone(1200, 0.06, 'square', 0.1); this.tone(1600, 0.08, 'square', 0.1, undefined, 0.07); }
-  termDone() { [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, 0.12, 'square', 0.12, undefined, i * 0.05)); }
-  bridge(on: boolean) { this.tone(on ? 220 : 440, 0.3, 'triangle', 0.15, on ? 880 : 110); }
-  spot() { this.tone(1400, 0.08, 'square', 0.15); this.tone(1000, 0.1, 'square', 0.15, undefined, 0.09); }
-  death() { this.tone(900, 0.35, 'sawtooth', 0.25, 60); this.noise(0.3, 0.25, 'bandpass', 3000, 300); }
+  private lastShot = 0; private lastHit = 0; private lastSpawn = 0; private lastBlock = 0;
+  private gate(key: 'lastShot' | 'lastHit' | 'lastSpawn' | 'lastBlock', gap: number) {
+    if (!this.ctx) return false;
+    const now = this.ctx.currentTime; if (now - this[key] < gap) return false; this[key] = now; return true;
+  }
+  /** crew gunfire: throttled, slightly louder with more shooters */
+  shot(n: number) { if (this.gate('lastShot', 0.055)) this.tone(1500 + Math.random() * 300, 0.04, 'square', Math.min(0.07, 0.035 + n * 0.008), 600); }
+  hit() { if (this.gate('lastHit', 0.07)) this.noise(0.04, 0.12, 'highpass', 2500); }
+  block() { if (this.gate('lastBlock', 0.1)) this.tone(2200, 0.05, 'triangle', 0.08, 1800); }
+  kill(big: boolean) { this.noise(big ? 0.4 : 0.18, big ? 0.35 : 0.22, 'lowpass', big ? 1600 : 3000, 100); this.tone(big ? 140 : 300, big ? 0.3 : 0.12, 'sawtooth', 0.12, 40); }
+  hurt(player: boolean) { this.tone(player ? 220 : 330, 0.16, 'sawtooth', player ? 0.22 : 0.1, 90); if (player) this.noise(0.12, 0.2, 'bandpass', 1200); }
+  echoDown() { this.tone(520, 0.3, 'triangle', 0.12, 130); }
+  down() { this.tone(900, 0.45, 'sawtooth', 0.25, 60); this.noise(0.35, 0.25, 'bandpass', 3000, 300); }
+  boom() { this.tone(120, 0.45, 'sine', 0.4, 30); this.noise(0.4, 0.32, 'lowpass', 2400, 80); }
+  unshield() { this.tone(900, 0.5, 'sawtooth', 0.12, 120); [392, 523.25, 659.25].forEach((f, i) => this.tone(f, 0.14, 'triangle', 0.16, undefined, 0.1 + i * 0.05)); }
+  spawn() { if (this.gate('lastSpawn', 0.25)) this.tone(600, 0.18, 'square', 0.06, 1200); }
+  upgrade() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.22, undefined, i * 0.06)); }
   clear() {
     const chord = [261.63, 329.63, 392, 523.25, 659.25, 783.99, 1046.5];
     chord.forEach((f, i) => this.tone(f, 0.5, 'triangle', 0.2, undefined, i * 0.07));

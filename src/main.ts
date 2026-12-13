@@ -1,4 +1,4 @@
-// Echo Heist — boot: SDK.init() -> SaveManager.load() -> Engine.start() (PRD §7.3).
+// Echo Heist: Crew of One — boot: SDK.init() -> SaveManager.load() -> Engine.start().
 import './style.css';
 import { SDK } from './sdk/CrazyGamesAdapter';
 import { loadSave, save, writeSave } from './core/SaveManager';
@@ -6,16 +6,16 @@ import { Engine } from './core/Engine';
 import { Input } from './core/InputManager';
 import { Audio } from './core/AudioManager';
 import { CanvasRenderer, type ViewState, type ObjIcon } from './ui/CanvasRenderer';
-import { Modals, bindPress, gadgetIcon } from './ui/ModalManager';
+import { Modals, bindPress, upgradeIcon } from './ui/ModalManager';
 import { CHAMBERS, getLevel, SECTOR_NAMES } from './game/data/chambers';
 import { EchoRecorder } from './game/EchoRecorder';
 import { Sim } from './game/Simulation';
-import { ScriptDriver } from './game/Bot';
+import { AutoPilot } from './game/Bot';
 import { generateDaily, dateKey, dateSeed } from './game/DailyGenerator';
-import { GADGETS, gadgetStats, gadgetMeta, MAX_LV } from './game/data/gadgets';
+import { UPGRADES, agentStats, MAX_LV } from './game/data/upgrades';
 import { setLang, getLang, t, type LocKey } from './game/data/locales';
-import { GADGET_IDS, TILE, type GadgetId, type GadgetLevels, type InputFrame, type Recording } from './game/types';
-import type { Level, Step } from './game/level';
+import { TILE, type InputFrame, type Recording, type UpgradeLevels } from './game/types';
+import type { Level } from './game/level';
 
 const $ = (id: string) => document.getElementById(id)!;
 const qs = new URLSearchParams(location.search);
@@ -28,7 +28,6 @@ interface PlayCtx {
   lv: Level;
   rec: EchoRecorder;
   overclockUsed: boolean;
-  hintUnlocked: boolean;
   dailyLoops: number;
 }
 
@@ -41,17 +40,16 @@ class Game {
   blurPaused = false;
   adBusy = false;
   // transitions (wall-clock)
-  fxRewind: { k: number; recs: Recording[]; fromT: number; fresh: Recording | null; then: () => void } | null = null;
-  fxDeath: { k: number; cause: string } | null = null;
+  fxRewind: { k: number; recs: Recording[]; fromT: number; fresh: Recording | null; then: () => void; dmg: number } | null = null;
+  fxDown: { k: number } | null = null;
   fxClear: { k: number; hitstop: number } | null = null;
-  hint: { pts: { x: number; y: number; g?: string }[]; time: number } | null = null;
   readyPulse = 0;
   // title attract loop
-  attract: { rec: EchoRecorder; drv: ScriptDriver; li: number; wait: number } | null = null;
+  attract: { rec: EchoRecorder; bot: AutoPilot; wait: number } | null = null;
   // master replay
   replay: { sim: Sim; echoes: Recording[]; inputs: InputFrame[]; i: number; lv: Level; end: number } | null = null;
   skipMidgameOnce = false;
-  autopilot: { loop: number; sim: Sim | null; drv: ScriptDriver | null; delay: number; pause: number } | null = null;
+  autopilot: { loop: number; sim: Sim | null; bot: AutoPilot | null; delay: number; pause: number } | null = null;
   adEvery = 2;
   lastSecond = -1;
   introT = 0; // seconds of play since the chamber opened (drives the intro card fade)
@@ -81,12 +79,7 @@ class Game {
   }
 
   // ───────────────────────── levels
-  levels(): GadgetLevels { const o = {} as GadgetLevels; for (const g of GADGET_IDS) o[g] = save.gadgets[g].owned ? save.gadgets[g].lv : 1; return o; }
-  available(lv: Level): GadgetId[] {
-    const set = new Set<GadgetId>(lv.gadgets);
-    for (const g of GADGET_IDS) if (save.gadgets[g].owned) set.add(g);
-    return GADGET_IDS.filter(g => set.has(g));
-  }
+  levels(): UpgradeLevels { return { ...save.upgrades }; }
   nextChamberId(): number { for (const c of CHAMBERS) if (!save.cleared[c.id]) return c.id; return 24; }
   unlocked(id: number) { return id === 1 || !!save.cleared[id - 1] || !!save.cleared[id] || TEST; }
 
@@ -94,9 +87,8 @@ class Game {
   toTitle() {
     this.closeModal();
     this.screen = 'title';
-    this.ctx = null; this.replay = null; this.fxRewind = this.fxDeath = this.fxClear = null; this.hint = null;
-    const lv = getLevel(1);
-    this.attract = { rec: new EchoRecorder(lv, { dash: 1, shield: 1, emp: 1, lure: 1 }, ['dash']), drv: new ScriptDriver(lv.solution![0]), li: 0, wait: 40 };
+    this.ctx = null; this.replay = null; this.fxRewind = this.fxDown = this.fxClear = null;
+    this.newAttract(40);
     $('title').classList.remove('hidden');
     $('titleShards').textContent = `◆ ${save.shards}`;
     $('bPlay').textContent = Object.keys(save.cleared).length ? t('continue') : t('play');
@@ -108,20 +100,20 @@ class Game {
   startChamber(id: number) {
     this.closeModal();
     const lv = getLevel(id);
-    this.ctx = { kind: 'campaign', id, lv, rec: new EchoRecorder(lv, this.levels(), this.available(lv)), overclockUsed: false, hintUnlocked: !!save.hints[id], dailyLoops: 0 };
+    this.ctx = { kind: 'campaign', id, lv, rec: new EchoRecorder(lv, this.levels()), overclockUsed: false, dailyLoops: 0 };
     this.enterPlay();
   }
   startDaily(stage: number, loopsSoFar = 0) {
     this.closeModal();
     const stages = generateDaily(dateSeed(new Date()));
     const lv = stages[stage - 1].level;
-    this.ctx = { kind: 'daily', id: stage, lv, rec: new EchoRecorder(lv, this.levels(), this.available(lv)), overclockUsed: false, hintUnlocked: false, dailyLoops: loopsSoFar };
+    this.ctx = { kind: 'daily', id: stage, lv, rec: new EchoRecorder(lv, this.levels()), overclockUsed: false, dailyLoops: loopsSoFar };
     this.enterPlay();
   }
   private enterPlay() {
     this.screen = 'play';
     this.attract = null; this.replay = null; this.paused = false;
-    this.fxRewind = this.fxDeath = this.fxClear = null; this.hint = null;
+    this.fxRewind = this.fxDown = this.fxClear = null;
     $('title').classList.add('hidden');
     Input.clearLatches();
     this.refreshHudVisibility();
@@ -136,63 +128,76 @@ class Game {
     if (this.screen === 'title') return this.tickAttract();
     if (this.screen === 'replay') return this.tickReplay();
     const c = this.ctx;
-    if (!c || this.paused || Modals.open || this.fxRewind || this.fxDeath || this.fxClear) return;
+    if (!c || this.paused || Modals.open || this.fxRewind || this.fxDown || this.fxClear) return;
     // one-shot UI actions
     if (Input.take('rewind')) { this.doRewind(); return; }
     if (Input.take('undo')) { this.doUndo(); return; }
-    if (Input.take('swap')) this.cycleGadget();
-    if (Input.take('hint') && c.rec.phase === 'ready') { this.openHint(); return; }
     const rec = c.rec;
     const before = rec.sim;
     let inp = Input.sample();
     if (this.autopilot) {
-      // test / preview hook: drive the real game loop with the chamber's verified solution
+      // test / preview hook: drive the real game loop with the AutoPilot crew
       const ap = this.autopilot;
-      if (ap.loop !== rec.loopIndex || ap.sim !== rec.sim) { ap.loop = rec.loopIndex; ap.sim = rec.sim; const sol = c.lv.solution || []; ap.drv = new ScriptDriver(sol[Math.min(rec.loopIndex - 1, sol.length - 1)] || []); ap.delay = ap.pause; }
+      if (ap.loop !== rec.loopIndex || ap.sim !== rec.sim) { ap.loop = rec.loopIndex; ap.sim = rec.sim; ap.bot = new AutoPilot(rec.loopIndex - 1, rec.maxLoops); ap.delay = ap.pause; }
       if (ap.delay > 0) { ap.delay--; return; }
       if (rec.phase === 'ready') rec.start();
-      if (ap.drv!.finished && rec.loopIndex < (c.lv.solution || []).length) { this.doRewind(); return; }
-      inp = ap.drv!.next(rec);
+      inp = ap.bot!.next(rec.sim);
     }
     const ph = rec.tick(inp);
     this.handleEvents(before);
-    if (rec.sim !== before) { // timer ran out -> automatic rewind (or out of loops)
+    if (rec.sim !== before) { // timer ran out -> automatic rewind (the loop becomes an echo)
       this.startRewindFx(before, rec.echoes.slice(0, rec.echoes.length - 1), rec.echoes[rec.echoes.length - 1] || null, () => { });
       return;
     }
     if (ph === 'out') { this.startRewindFx(before, rec.echoes.slice(), rec.pendingRec, () => this.openOutOfLoops()); return; }
-    if (ph === 'dead') { Audio.death(); this.fxDeath = { k: 0, cause: before.cause }; return; }
-    if (ph === 'clear') { Audio.clear(); this.fxClear = { k: 0, hitstop: 0.05 }; return; }
+    if (ph === 'down') { Audio.down(); this.fxDown = { k: 0 }; return; }
+    if (ph === 'clear') { Audio.clear(); this.fxClear = { k: 0, hitstop: 0.12 }; return; }
     if (ph === 'running') {
-      let tension = 0;
-      for (const d of before.drones) tension = Math.max(tension, d.seeing ? 1 : Math.min(1, d.alert));
+      const p = before.player;
+      let tension = p.hp <= 1 ? 0.8 : 0;
       const left = before.loopLen - before.t;
       if (left < 150) tension = Math.max(tension, 0.6 * (1 - left / 150));
+      tension = Math.max(tension, Math.min(0.5, before.bullets.filter(b => b.foe && Math.hypot(b.x - p.x, b.y - p.y) < 160).length * 0.15));
       Audio.setTension(tension);
       const sec = Math.floor(before.t / 60);
       if (sec !== this.lastSecond) { this.lastSecond = sec; if (before.t > 0) Audio.tick(before.loopLen - before.t <= 180); }
     }
   }
 
+  /** the player went down: the loop still becomes an echo (its shots count), unless it was the last one */
+  private afterDown() {
+    const c = this.ctx; if (!c) return;
+    const rec = c.rec, before = rec.sim;
+    rec.endLoop('down');
+    if ((rec.phase as string) === 'out') this.startRewindFx(before, rec.echoes.slice(), rec.pendingRec, () => this.openOutOfLoops());
+    else this.startRewindFx(before, rec.echoes.slice(0, -1), rec.echoes[rec.echoes.length - 1], () => { });
+  }
+
   private handleEvents(sim: Sim) {
     this.renderer.onEvents(sim.events, sim);
+    let shots = 0, hits = 0;
     for (const e of sim.events) {
       switch (e.k) {
-        case 'pad': Audio.pad(e.on); break;
-        case 'door': Audio.door(e.open); break;
-        case 'gadget':
-          if (e.who === -1) { if (e.g === 'dash') Audio.dash(); else if (e.g === 'shield') Audio.shieldUp(); else if (e.g === 'emp') Audio.emp(); else Audio.lure(); }
-          else if (e.g === 'emp') Audio.emp(); else if (e.g === 'lure') Audio.lure();
-          break;
-        case 'vault': Audio.vault(); break;
-        case 'relay': Audio.relay(); break;
-        case 'term': Audio.termDone(); break;
-        case 'bridge': Audio.bridge(e.on); break;
-        case 'spot': Audio.spot(); break;
+        case 'shot': shots++; break;
+        case 'hit': hits++; break;
+        case 'kill': Audio.kill(e.kind === 'factory' || e.kind === 'pylon' || e.kind === 'guard' || e.kind === 'sentry'); break;
+        case 'hurt': Audio.hurt(e.who === -1); break;
+        case 'down': if (e.who !== -1) Audio.echoDown(); break;
+        case 'dash': if (e.who === -1) Audio.dash(); break;
+        case 'boom': Audio.boom(); break;
+        case 'unshield': Audio.unshield(); break;
+        case 'block': Audio.block(); break;
+        case 'spawn': Audio.spawn(); break;
         default: break;
       }
     }
-    Audio.setHum(sim.beams.some(b => b.blockedByShield) ? 1 : 0);
+    if (shots) Audio.shot(shots);
+    if (hits) Audio.hit();
+  }
+
+  newAttract(wait: number) {
+    const lv = getLevel(5);
+    this.attract = { rec: new EchoRecorder({ ...lv, maxLoops: 4, coreHp: 99999 }, { power: 1, rate: 1, armor: 4, dash: 1 }), bot: new AutoPilot(0, 4), wait };
   }
 
   private tickAttract() {
@@ -200,21 +205,15 @@ class Game {
     if (a.wait > 0) { a.wait--; return; }
     const rec = a.rec;
     if (rec.phase === 'ready') rec.start();
-    const sol = rec.lv.solution!;
-    if (a.drv.finished && a.li < sol.length - 1) {
-      const before = rec.sim;
-      rec.rewind();
-      a.li++; a.drv = new ScriptDriver(sol[a.li]);
+    const before = rec.sim;
+    const ph = rec.tick(a.bot.next(rec.sim));
+    this.renderer.onEvents(before.events, before);
+    if (ph === 'down') rec.endLoop('down');
+    if (rec.phase === 'out' || ph === 'clear') { this.newAttract(70); return; }
+    if (rec.sim !== before) { // next loop: the crew grows
+      a.bot = new AutoPilot(rec.loopIndex - 1, rec.maxLoops);
       this.startRewindFx(before, rec.echoes.slice(0, -1), rec.echoes[rec.echoes.length - 1], () => { }, true);
       a.wait = 30;
-      return;
-    }
-    const before = rec.sim;
-    const ph = rec.tick(a.drv.next(rec));
-    this.renderer.onEvents(before.events, before);
-    if (ph === 'clear' || ph === 'dead' || rec.phase === 'out' || (ph === 'ready' && rec.sim !== before)) {
-      const lv = rec.lv;
-      this.attract = { rec: new EchoRecorder(lv, { dash: 1, shield: 1, emp: 1, lure: 1 }, ['dash']), drv: new ScriptDriver(lv.solution![0]), li: 0, wait: 70 };
     }
   }
 
@@ -240,21 +239,11 @@ class Game {
     const removed = c.rec.echoes[c.rec.echoes.length - 1] || null;
     c.rec.undo();
     Audio.undo();
-    if (had) this.startRewindFx(before, c.rec.echoes.slice(), removed, () => { });
+    if (had) this.startRewindFx(before, c.rec.echoes.slice(), removed, () => { }, false, -1);
   }
-  cycleGadget() {
-    const c = this.ctx; if (!c) return;
-    const av = c.rec.available, cur = c.rec.sim.equipped;
-    const next = av[(av.indexOf(cur) + 1) % av.length];
-    // equip through the input stream so it is recorded on the right tick
-    Input.select(next);
-    if (c.rec.phase === 'ready') { c.rec.sim.equipped = next; }
-    Audio.click();
-  }
-  startRewindFx(from: Sim, recs: Recording[], fresh: Recording | null, then: () => void, quiet = false) {
+  startRewindFx(from: Sim, recs: Recording[], fresh: Recording | null, then: () => void, quiet = false, dmg = from.coreDmgThisLoop / from.coreMax) {
     if (!quiet) Audio.rewind();
-    this.fxRewind = { k: 0, recs, fromT: from.t, fresh, then };
-    this.hint = null;
+    this.fxRewind = { k: 0, recs, fromT: from.t, fresh, then, dmg: quiet ? -1 : dmg };
   }
 
   // ───────────────────────── render (per frame)
@@ -264,13 +253,12 @@ class Game {
     if (this.screen === 'play' && this.ctx && this.ctx.rec.phase === 'running' && !this.paused && !Modals.open) this.introT += dt;
     // transitions advance on wall-clock time, the simulation is frozen meanwhile
     if (!this.blurPaused && !this.adBusy) {
-      if (this.fxRewind) { this.fxRewind.k += dt / 0.45; if (this.fxRewind.k >= 1) { const fn = this.fxRewind.then; this.fxRewind = null; fn(); } }
-      if (this.fxDeath) { this.fxDeath.k += dt / 0.3; if (this.fxDeath.k >= 1) { this.fxDeath = null; this.ctx?.rec.restartLoop(); Input.clearLatches(); } }
+      if (this.fxRewind) { this.fxRewind.k += dt / (this.fxRewind.dmg >= 0 ? 0.75 : 0.45); if (this.fxRewind.k >= 1) { const fn = this.fxRewind.then; this.fxRewind = null; fn(); } }
+      if (this.fxDown) { this.fxDown.k += dt / 0.7; if (this.fxDown.k >= 1) { this.fxDown = null; Input.clearLatches(); this.afterDown(); } }
       if (this.fxClear) {
         if (this.fxClear.hitstop > 0) this.fxClear.hitstop -= dt;
-        else { this.fxClear.k += dt / 0.9; if (this.fxClear.k >= 1) { this.fxClear = null; this.onClear(); } }
+        else { this.fxClear.k += dt / 1.1; if (this.fxClear.k >= 1) { this.fxClear = null; this.onClear(); } }
       }
-      if (this.hint) { this.hint.time -= dt; if (this.hint.time <= 0) this.hint = null; }
     }
     const view = this.view();
     if (view) this.renderer.draw(view, dt, this.fxClear && this.fxClear.hitstop > 0 ? 1 : alpha);
@@ -285,39 +273,37 @@ class Game {
     const common = { touch: Input.usedTouch, shards: save.shards, readyPulse: this.readyPulse, paused: this.paused || !!Modals.open };
     if (this.screen === 'title' && this.attract) {
       const r = this.attract.rec;
-      return { ...common, lv: r.lv, sim: r.sim, echoes: r.echoes, phase: r.phase, loopIndex: r.loopIndex, maxLoops: r.maxLoops, hud: false, title: true, labels: true, chamberLabel: '', rewind: this.fxRewind, hint: null, death: null, clear: null };
+      return { ...common, lv: r.lv, sim: r.sim, echoes: r.echoes, phase: r.phase, loopIndex: r.loopIndex, maxLoops: r.maxLoops, hud: false, title: true, labels: true, chamberLabel: '', rewind: this.fxRewind, down: null, clear: null };
     }
     if (this.screen === 'replay' && this.replay) {
       const r = this.replay;
-      return { ...common, lv: r.lv, sim: r.sim, echoes: r.echoes, phase: 'running', loopIndex: r.echoes.length + 1, maxLoops: r.echoes.length + 1, hud: true, replay: true, labels: false, chamberLabel: this.label(), rewind: null, hint: null, death: null, clear: null };
+      return { ...common, lv: r.lv, sim: r.sim, echoes: r.echoes, phase: 'running', loopIndex: r.echoes.length + 1, maxLoops: r.echoes.length + 1, hud: true, replay: true, labels: false, chamberLabel: this.label(), rewind: null, down: null, clear: null };
     }
     const c = this.ctx; if (!c) return null;
     const rec = c.rec;
     return {
       ...common, lv: c.lv, sim: rec.sim, echoes: rec.echoes, phase: rec.phase, loopIndex: rec.loopIndex, maxLoops: rec.maxLoops, hud: true,
       labels: c.kind === 'campaign' && c.lv.id === 1, chamberLabel: this.label(),
-      rewind: this.fxRewind, death: this.fxDeath, clear: this.fxClear && this.fxClear.hitstop <= 0 ? { k: this.fxClear.k } : null,
-      hint: this.hint ? { pts: this.hint.pts, k: Math.min(1, this.hint.time) } : null,
-      objective: this.objective(), intro: this.intro(),
+      rewind: this.fxRewind, down: this.fxDown, clear: this.fxClear && this.fxClear.hitstop <= 0 ? { k: this.fxClear.k } : null,
+      objective: this.objective(), intro: this.intro(), loopDamage: rec.loopDamage,
     };
   }
-  /** v1.2: one short instruction at a time (tutorial steps in chambers 1-2, then the heist goal) */
+  /** one short instruction at a time (tutorial in vaults 1-2, then the current goal) */
   objective(): { text: string; icon: ObjIcon; col: string } | null {
     const c = this.ctx; if (!c) return null;
     const rec = c.rec, sim = rec.sim, camp = c.kind === 'campaign';
-    if (rec.phase === 'clear') return null;
-    if (camp && c.lv.id === 1) {
-      if (rec.loopIndex === 1) {
-        if (rec.phase === 'ready') return { text: t('tut1a'), icon: 'move', col: '#00F5FF' };
-        if (sim.padOcc.some(Boolean)) return { text: t(Input.usedTouch ? 'tut1cT' : 'tut1c'), icon: 'rewind', col: '#00F5FF' };
-        return { text: t('tut1b'), icon: 'pad', col: '#FFB020' };
-      }
-      if (!sim.carrying) return { text: t('tut1d'), icon: 'vault', col: '#FFD166' };
+    if (rec.phase === 'clear' || this.fxClear) return null;
+    if (camp && c.lv.id === 1 && rec.loopIndex === 1) {
+      if (rec.phase === 'ready') return { text: t(Input.usedTouch ? 'tut1aT' : 'tut1a'), icon: 'move', col: '#00F5FF' };
+      if (sim.t < 240) return { text: t('tut1b'), icon: 'core', col: '#FFD166' };
+      return { text: t('tut1c'), icon: 'rewind', col: '#00F5FF' };
     }
-    if (camp && c.lv.id === 2 && rec.loopIndex <= 2 && !sim.carrying) return { text: t('tut2'), icon: 'echo', col: '#3B82F6' };
-    if (sim.carrying) return { text: t('objExit'), icon: 'exit', col: '#7CFFB2' };
+    if (camp && c.lv.id === 1 && rec.loopIndex === 2 && sim.t < 300) return { text: t('tut1d'), icon: 'echo', col: '#3B82F6' };
+    if (camp && c.lv.id === 2 && rec.loopIndex === 1 && sim.t < 300) return { text: t(Input.usedTouch ? 'tut2T' : 'tut2'), icon: 'move', col: '#00F5FF' };
+    if (sim.coreShielded) return { text: t('objPylons'), icon: 'pylon', col: '#C4B5FD' };
+    if (sim.enemies.some(e => e.alive && e.kind === 'guard') && rec.loopIndex <= 2 && sim.t < 300) return { text: t('objFlank'), icon: 'shield', col: '#7DD3FC' };
     if (rec.isLastLoop && rec.echoes.length) return { text: t('tutLast'), icon: 'echo', col: '#FF8FA3' };
-    return { text: t('objVault'), icon: 'vault', col: '#FFD166' };
+    return { text: t('objCore'), icon: 'core', col: '#FFD166' };
   }
   intro(): ViewState['intro'] {
     const c = this.ctx; if (!c || this.screen !== 'play') return null;
@@ -342,9 +328,8 @@ class Game {
     $('hudBtns').classList.toggle('hidden', !play && this.screen !== 'replay');
     const touch = Input.usedTouch || SDK.isMobile;
     $('gadgetPanel').classList.toggle('hidden', !play || touch);
-    for (const id of ['bGadget', 'bSwap', 'touchZone']) $(id).classList.toggle('hidden', !play || !touch);
+    for (const id of ['bGadget', 'touchZone']) $(id).classList.toggle('hidden', !play || !touch);
     if (!play) $('joy').classList.add('hidden');
-    $('bSwap').classList.toggle('hidden', !play || !touch || (this.ctx?.rec.available.length || 0) < 2);
   }
   private hudCache = '';
   updateHud() {
@@ -353,22 +338,19 @@ class Game {
     const snd = `<span class="i-snd ${muted ? 'off' : ''}"><i></i><b></b></span>`;
     if ($('bMute').dataset.m !== String(muted)) { $('bMute').innerHTML = snd; $('bMute').dataset.m = String(muted); $('bTitleMute').innerHTML = snd; }
     if (this.screen !== 'play' || !c) return;
-    const sim = c.rec.sim;
-    const g = sim.equipped;
-    const cd = sim.cd[g], st = gadgetStats(g, c.rec.levels[g]);
-    const key = `${g}|${c.rec.phase}|${c.rec.available.length}|${getLang()}`;
+    const p = c.rec.sim.player;
+    const key = `${getLang()}`;
     if (key !== this.hudCache) {
       this.hudCache = key;
-      $('gIcon').innerHTML = gadgetIcon(g, 36); $('bgIcon').innerHTML = gadgetIcon(g, 54);
-      $('gName').textContent = t(('g_' + g) as LocKey);
-      $('gKeys').textContent = `SPACE${c.rec.available.length > 1 ? ' · Q ' + t('swap') : ''}`;
-      $('bgTxt').textContent = t('gadget');
-      $('bHint').classList.toggle('hidden', c.rec.phase !== 'ready');
+      $('gIcon').innerHTML = upgradeIcon('dash', 36); $('bgIcon').innerHTML = upgradeIcon('dash', 54);
+      $('gName').textContent = t('dash');
+      $('gKeys').textContent = 'SPACE / SHIFT';
+      $('bgTxt').textContent = t('dash');
     }
-    $('gCd').style.width = `${cd > 0 ? (1 - cd / st.cooldown) * 100 : 100}%`;
-    $('bGadget').classList.toggle('cd', cd > 0);
-    // chamber 01: nudge toward REWIND once the echo-to-be stands on the pad
-    const nudge = c.kind === 'campaign' && c.lv.id === 1 && c.rec.loopIndex === 1 && c.rec.phase === 'running' && sim.padOcc.some(Boolean);
+    $('gCd').style.width = `${p.dashCd > 0 ? (1 - p.dashCd / p.dashCdMax) * 100 : 100}%`;
+    $('bGadget').classList.toggle('cd', p.dashCd > 0);
+    // vault 01: nudge toward REWIND once the first loop has done its damage
+    const nudge = c.kind === 'campaign' && c.lv.id === 1 && c.rec.loopIndex === 1 && c.rec.phase === 'running' && c.rec.sim.t >= 240;
     $('bRewind').classList.toggle('pulse', nudge);
   }
   applyTexts() {
@@ -387,7 +369,7 @@ class Game {
     Input.onAction = (a) => {
       if (a === 'pause') { Input.take('pause'); if (Modals.open === 'pause') this.resume(); else if (this.screen === 'play' && !Modals.open) this.openPause(); else if (this.screen === 'replay') this.endReplay(); return; }
       if (a === 'mute') { Input.take('mute'); this.toggleMute(); return; }
-      if (this.screen === 'replay' && (a === 'confirm' || a === 'gadget')) { Input.clearLatches(); this.endReplay(); return; }
+      if (this.screen === 'replay' && (a === 'confirm' || a === 'dash')) { Input.clearLatches(); this.endReplay(); return; }
       if (this.screen === 'title' && a === 'confirm' && !Modals.open) { Input.take('confirm'); this.playFromTitle(); return; }
       if (this.blurPaused) { this.unblur(); }
     };
@@ -403,11 +385,9 @@ class Game {
     press('bPause', () => { if (this.screen === 'replay') this.endReplay(); else this.openPause(); });
     press('bRewind', () => Input.press('rewind'));
     press('bUndo', () => Input.press('undo'));
-    press('bHint', () => this.openHint());
-    // gadget button: fire on press, not release
+    // dash button: fire on press, not release
     const gb = $('bGadget');
-    gb.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Audio.unlock(); Input.usedTouch = true; Input.press('gadget'); });
-    $('bSwap').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Input.press('swap'); });
+    gb.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Audio.unlock(); Input.usedTouch = true; Input.press('dash'); });
     // floating joystick on the left of the arena
     const tz = $('touchZone'), joy = $('joy'), knob = $('joyKnob');
     tz.addEventListener('pointerdown', (e) => {
@@ -430,10 +410,10 @@ class Game {
       if (e.pointerType === 'touch' && !Input.usedTouch) { Input.usedTouch = true; this.refreshHudVisibility(); }
       if (this.blurPaused) this.unblur();
     }, { capture: true });
-    // desktop: left click on the arena fires the gadget (PRD §2.4)
+    // desktop: left click on the arena dashes
     $('cv').addEventListener('pointerdown', (e) => {
       if (e.pointerType !== 'mouse' || e.button !== 0) return;
-      if (this.screen === 'play' && !Modals.open && !this.paused) Input.press('gadget');
+      if (this.screen === 'play' && !Modals.open && !this.paused) Input.press('dash');
       else if (this.screen === 'replay') this.endReplay();
     });
     $('modal').addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -470,7 +450,7 @@ class Game {
     Modals.show('pause', `<h1>${t('pause')}</h1><h2>${this.label()}</h2>
       <div class="grid2">
         ${Modals.btn({ id: 'pResume', label: t('resume'), cls: 'primary', onClick: () => { } })}
-        ${Modals.btn({ id: 'pHint', label: t('hint'), onClick: () => { } })}
+        ${Modals.btn({ id: 'pLab', label: t('lab'), onClick: () => { } })}
         ${Modals.btn({ id: 'pUndo', label: t('undoEcho'), onClick: () => { }, disabled: !c.rec.echoes.length })}
         ${Modals.btn({ id: 'pRestart', label: t('restart'), onClick: () => { } })}
         ${Modals.btn({ id: 'pMute', label: sndLbl, onClick: () => { } })}
@@ -479,7 +459,7 @@ class Game {
         ${Modals.btn({ id: 'pMenu', label: t('menu'), onClick: () => { } })}
       </div><p class="note" style="color:#8FB8D6">${Input.usedTouch ? '' : t('keysHelp')}</p>`, {
       pResume: () => this.resume(),
-      pHint: () => this.openHint(),
+      pLab: () => this.openLab(true),
       pUndo: () => { this.resume(); this.doUndo(); },
       pRestart: () => { this.resume(); c.rec.restartChamber(); },
       pMute: () => this.toggleMute(),
@@ -488,43 +468,6 @@ class Game {
       pMenu: () => this.toTitle(),
     });
   }
-
-  hintPoints(): { x: number; y: number; g?: string }[] {
-    const c = this.ctx!; const lv = c.lv;
-    const sol = lv.solution || [];
-    const steps: Step[] = sol[Math.min(c.rec.loopIndex - 1, sol.length - 1)] || [];
-    const pts: { x: number; y: number; g?: string }[] = [{ x: lv.spawn.x, y: lv.spawn.y }];
-    for (const s of steps) {
-      if (Array.isArray(s)) pts.push({ x: s[0], y: s[1] });
-      else if ('g' in s) { const p = pts[pts.length - 1]; pts.push({ x: p.x, y: p.y, g: s.g }); }
-      else if ('until' in s || 'w' in s) { const p = pts[pts.length - 1]; if (!p.g) pts.push({ x: p.x, y: p.y, g: 'wait' }); }
-    }
-    return pts;
-  }
-  showHint() { this.hint = { pts: this.hintPoints(), time: 5 }; this.resume(); }
-  openHint() {
-    const c = this.ctx; if (!c || this.screen !== 'play') return;
-    this.paused = true;
-    if (c.hintUnlocked) {
-      Modals.show('hint', `<h1>${t('hint')}</h1><p>${t('hintBody')}</p><div class="grid2">${Modals.btn({ id: 'hShow', label: t('hintFree'), cls: 'primary', onClick: () => { } })}${Modals.btn({ id: 'hClose', label: t('close'), onClick: () => { } })}</div>`,
-        { hShow: () => this.showHint(), hClose: () => this.resume() });
-      return;
-    }
-    const canAd = SDK.adsAvailable;
-    Modals.show('hint', `<h1>${t('hint')}</h1><p>${t('hintBody')}</p>
-      <div class="grid2">
-        ${Modals.btn({ id: 'hAd', label: t('hintAd'), ad: true, onClick: () => { }, disabled: !canAd })}
-        ${Modals.btn({ id: 'hShards', label: t('hintShards'), cost: 80, onClick: () => { }, disabled: save.shards < 80 })}
-      </div>
-      <div class="note" id="hNote">${canAd ? (save.shards < 80 ? t('needShards') : '') : t('adUnavailable')}</div>
-      <div class="row2">${Modals.btn({ id: 'hClose', label: t('close'), onClick: () => { } })}</div>`, {
-      hAd: () => this.rewarded((ok) => { if (ok) { this.unlockHint(); this.showHint(); } else this.openHintFail(); }),
-      hShards: () => { if (save.shards >= 80) { save.shards -= 80; writeSave(); this.unlockHint(); this.showHint(); } },
-      hClose: () => this.resume(),
-    });
-  }
-  openHintFail() { this.openHint(); const n = document.getElementById('hNote'); if (n) n.textContent = t('adUnavailable'); }
-  unlockHint() { const c = this.ctx!; c.hintUnlocked = true; if (c.kind === 'campaign') { save.hints[c.id] = true; writeSave(); } }
 
   openOutOfLoops() {
     const c = this.ctx; if (!c) return;
@@ -568,7 +511,7 @@ class Game {
     save.cleared[c.id] = { stars: Math.max(prevStars, stars), bestLoops: Math.min(prev?.bestLoops ?? 99, loops), bestTicks: Math.min(prev?.bestTicks ?? 99999, info.ticks) };
     save.shards += earned;
     let unlockMsg = '';
-    if (c.id === 6 && !save.gadgets.shield.owned) { save.gadgets.shield.owned = true; unlockMsg = `${t('newGadget')}: ${t('g_shield')}`; }
+    if (!prev && c.id === 2) unlockMsg = t('labUnlocked');
     writeSave(true);
     const sectorEnd = c.id % 6 === 0 && !save.sectorClaimed[c.lv.sector];
     if (stars === 3 || sectorEnd || c.id === 24) SDK.happytime();
@@ -649,7 +592,7 @@ class Game {
     const c = this.ctx!; const info = c.rec.clearInfo!;
     this.closeModal();
     this.screen = 'replay';
-    this.replay = { sim: new Sim(c.lv, info.echoes, c.rec.levels, c.rec.available), echoes: info.echoes, inputs: info.inputs, i: 0, lv: c.lv, end: 70 };
+    this.replay = { sim: new Sim(c.lv, info.echoes, c.rec.levels), echoes: info.echoes, inputs: info.inputs, i: 0, lv: c.lv, end: 70 };
     this.refreshHudVisibility();
   }
   endReplay() {
@@ -679,36 +622,46 @@ class Game {
       }
       html += `</div>`;
     }
-    const total = Object.values(save.cleared).reduce((a, r) => a + r.stars, 0);
+    const total = CHAMBERS.reduce((a, c) => a + (save.cleared[c.id]?.stars || 0), 0);
     html += `</div><div class="row2"><div style="flex:1;font-size:22px;align-self:center;color:#FFD166">★ ${total}/72 &nbsp; <span style="color:#C4B5FD">◆ ${save.shards}</span></div>${Modals.btn({ id: 'mClose', label: t('close'), onClick: () => { } })}</div>`;
     const btns: Record<string, () => void> = { mClose: () => { if (was === 'play') this.resume(); else this.closeModal(); } };
     for (const c of CHAMBERS) btns['ch' + c.id] = () => this.startChamber(c.id);
     Modals.show('map', html, btns, true);
   }
 
-  // ───────────────────────── gadget lab
-  openLab() {
-    let html = `<h1>${t('lab')}</h1><p style="font-size:18px">${t('fieldIssue')} &nbsp; <b style="color:#C4B5FD">◆ ${save.shards}</b></p><div class="cards">`;
-    const btns: Record<string, () => void> = { lClose: () => this.closeModal() };
-    for (const gm of GADGETS) {
-      const s = save.gadgets[gm.id], lv = s.lv, st = gadgetStats(gm.id, lv), nx = gadgetStats(gm.id, Math.min(MAX_LV, lv + 1));
-      const stat = (k: LocKey, a: string, b: string) => `<div class="st">${t(k)}: <b>${a}</b>${s.owned && lv < MAX_LV && a !== b ? ` → <span style="color:#7CFFB2">${b}</span>` : ''}</div>`;
-      const stats = gm.id === 'dash' ? stat('st_cd', (st.cooldown / 60).toFixed(1) + 's', (nx.cooldown / 60).toFixed(1) + 's') + stat('st_dist', Math.round(st.dist) + 'px', Math.round(nx.dist) + 'px')
-        : gm.id === 'shield' ? stat('st_dur', (st.duration / 60).toFixed(1) + 's', (nx.duration / 60).toFixed(1) + 's') + stat('st_width', Math.round(st.halfWidth * 2) + 'px', Math.round(nx.halfWidth * 2) + 'px')
-          : gm.id === 'emp' ? stat('st_radius', Math.round(st.radius) + 'px', Math.round(nx.radius) + 'px') + stat('st_dur', (st.duration / 60).toFixed(1) + 's', (nx.duration / 60).toFixed(1) + 's')
-            : stat('st_radius', Math.round(st.radius) + 'px', Math.round(nx.radius) + 'px') + stat('st_cd', (st.cooldown / 60).toFixed(1) + 's', (nx.cooldown / 60).toFixed(1) + 's');
+  // ───────────────────────── upgrade lab
+  openLab(fromPause = false) {
+    let html = `<h1>${t('lab')}</h1><p style="font-size:18px">${t('labIntro')} &nbsp; <b style="color:#C4B5FD">◆ ${save.shards}</b></p><div class="cards">`;
+    const back = () => { if (fromPause) this.openPause(); else this.closeModal(); };
+    const btns: Record<string, () => void> = { lClose: back };
+    for (const um of UPGRADES) {
+      const lv = save.upgrades[um.id];
+      const cur = { ...save.upgrades }, nxt = { ...save.upgrades, [um.id]: Math.min(MAX_LV, lv + 1) };
+      const st = agentStats(cur), nx = agentStats(nxt);
+      const stat = (k: LocKey, a: string, b: string) => `<div class="st">${t(k)}: <b>${a}</b>${lv < MAX_LV && a !== b ? ` → <span style="color:#7CFFB2">${b}</span>` : ''}</div>`;
+      const stats = um.id === 'power' ? stat('st_dmg', st.dmg.toFixed(2), nx.dmg.toFixed(2))
+        : um.id === 'rate' ? stat('st_rate', (60 / st.interval).toFixed(1) + '/s', (60 / nx.interval).toFixed(1) + '/s')
+          : um.id === 'armor' ? stat('st_hp', String(st.maxHp), String(nx.maxHp))
+            : stat('st_cd', (st.dashCd / 60).toFixed(1) + 's', (nx.dashCd / 60).toFixed(1) + 's');
       let action = '';
-      if (!s.owned) {
-        if (gm.unlock === 'sector1') action = Modals.btn({ id: 'lu_' + gm.id, label: `${t('locked')} · ${t('unlockSector1')}`, disabled: true, onClick: () => { } });
-        else { action = Modals.btn({ id: 'lu_' + gm.id, label: t('unlock'), cost: gm.unlockCost, disabled: save.shards < gm.unlockCost, cls: 'primary', onClick: () => { } }); btns['lu_' + gm.id] = () => { if (save.shards >= gm.unlockCost) { save.shards -= gm.unlockCost; s.owned = true; writeSave(true); Audio.vault(); this.openLab(); } }; }
-      } else if (lv >= MAX_LV) action = Modals.btn({ id: 'lu_' + gm.id, label: t('maxed'), disabled: true, onClick: () => { } });
-      else { const cost = gm.upgradeCost[lv - 1]; action = Modals.btn({ id: 'lu_' + gm.id, label: t('upgrade'), cost, disabled: save.shards < cost, onClick: () => { } }); btns['lu_' + gm.id] = () => { if (save.shards >= cost) { save.shards -= cost; s.lv++; writeSave(true); Audio.vault(); this.openLab(); } }; }
-      html += `<div class="card"><div class="gi">${gadgetIcon(gm.id, 64)}</div><div class="nm">${t(('g_' + gm.id) as LocKey)}</div><div class="lv">${s.owned ? `${t('level')} ${lv}/${MAX_LV}` : t('locked')}</div><div class="ds">${t(('gd_' + gm.id) as LocKey)}</div>${stats}${action}</div>`;
+      if (lv >= MAX_LV) action = Modals.btn({ id: 'lu_' + um.id, label: t('maxed'), disabled: true, onClick: () => { } });
+      else {
+        const cost = um.cost[lv];
+        action = Modals.btn({ id: 'lu_' + um.id, label: t('upgrade'), cost, disabled: save.shards < cost, cls: save.shards >= cost ? 'primary' : '', onClick: () => { } });
+        btns['lu_' + um.id] = () => {
+          if (save.shards < cost) return;
+          save.shards -= cost; save.upgrades[um.id]++; writeSave(true); Audio.upgrade();
+          // the next loop uses the new stats (echoes keep the stats they were recorded with)
+          if (this.ctx) this.ctx.rec.levels = this.levels();
+          this.openLab(fromPause);
+        };
+      }
+      html += `<div class="card"><div class="gi">${upgradeIcon(um.id, 64)}</div><div class="nm">${t(('u_' + um.id) as LocKey)}</div><div class="lv">${t('level')} ${lv}/${MAX_LV}</div><div class="ds">${t(('ud_' + um.id) as LocKey)}</div>${stats}${action}</div>`;
     }
     html += `</div><div class="row2">${Modals.btn({ id: 'lClose', label: t('close'), onClick: () => { } })}</div>`;
+    if (fromPause) this.paused = true;
     Modals.show('lab', html, btns, true);
     $('titleShards').textContent = `◆ ${save.shards}`;
-    void gadgetMeta;
   }
 
   // ───────────────────────── daily vault
@@ -780,9 +733,9 @@ class Game {
     const g = this;
     return {
       get game() { return g; }, sdk: SDK, save: () => save, input: Input,
-      state: () => ({ screen: g.screen, modal: Modals.open, phase: g.ctx?.rec.phase, loop: g.ctx?.rec.loopIndex, echoes: g.ctx?.rec.echoes.length, t: g.ctx?.rec.sim.t, chamber: g.ctx?.id, kind: g.ctx?.kind, x: g.ctx?.rec.sim.x, y: g.ctx?.rec.sim.y, paused: g.paused, adBusy: g.adBusy, muted: Audio.muted, lang: getLang(), playing: SDK.isPlaying }),
+      state: () => ({ screen: g.screen, modal: Modals.open, phase: g.ctx?.rec.phase, loop: g.ctx?.rec.loopIndex, echoes: g.ctx?.rec.echoes.length, t: g.ctx?.rec.sim.t, chamber: g.ctx?.id, kind: g.ctx?.kind, x: g.ctx?.rec.sim.player.x, y: g.ctx?.rec.sim.player.y, hp: g.ctx?.rec.sim.player.hp, core: g.ctx ? g.ctx.rec.sim.coreHp / g.ctx.rec.sim.coreMax : 1, paused: g.paused, adBusy: g.adBusy, muted: Audio.muted, lang: getLang(), playing: SDK.isPlaying }),
       tile: TILE,
-      autopilot: (on: boolean, pause = 20) => { g.autopilot = on ? { loop: -1, sim: null, drv: null, delay: 0, pause } : null; },
+      autopilot: (on: boolean, pause = 20) => { g.autopilot = on ? { loop: -1, sim: null, bot: null, delay: 0, pause } : null; },
       start: (id: number) => g.startChamber(id),
       daily: (stage: number) => g.startDaily(stage),
       next: () => g.nextChamber(),
@@ -810,7 +763,7 @@ function setLoad(p: number) { const el = document.getElementById('lbarFill'); if
 function rotateHint() { const r = document.getElementById('rotate')!; const portrait = innerHeight > innerWidth * 1.1 && matchMedia('(pointer:coarse)').matches; r.classList.toggle('hidden', !portrait); r.textContent = portrait ? t('rotate') : ''; }
 addEventListener('resize', rotateHint);
 
-const TIP_IDS = [1, 2, 3, 4, 5, 7, 10, 13, 14, 15, 16, 19, 20];
+const TIP_IDS = [1, 2, 3, 6, 7, 8, 12, 13, 14, 19];
 const game = new Game();
 game.boot().then(rotateHint).catch((e) => { console.error(e); document.getElementById('loading')!.textContent = 'Error: ' + e; });
 void SECTOR_NAMES;

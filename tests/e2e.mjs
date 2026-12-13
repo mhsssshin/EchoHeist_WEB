@@ -18,7 +18,7 @@ async function open(q = '', opts = {}) {
   const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1280, height: 720 }, hasTouch: !!opts.touch, isMobile: !!opts.mobile, locale: opts.locale || 'en-US', deviceScaleFactor: 1 });
   if (!opts.realSdk) await ctx.route('https://sdk.crazygames.com/**', r => r.abort());
   else await ctx.route('https://sdk.crazygames.com/crazygames-sdk-v3.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: readFileSync('tests/.cache/crazygames-sdk-v3.js', 'utf8') }));
-  if (opts.save) await ctx.addInitScript((s) => { if (!sessionStorage.getItem('eh_init')) { localStorage.setItem('echo_heist_save_v1', s); sessionStorage.setItem('eh_init', '1'); } }, JSON.stringify(opts.save));
+  if (opts.save || opts.saveV1) await ctx.addInitScript(([k, s]) => { if (!sessionStorage.getItem('eh_init')) { localStorage.setItem(k, s); sessionStorage.setItem('eh_init', '1'); } }, [opts.saveV1 ? 'echo_heist_save_v1' : 'echo_heist_save_v2', JSON.stringify(opts.saveV1 || opts.save)]);
   const p = await ctx.newPage();
   p.errs = [];
   p.on('pageerror', e => p.errs.push(e.message));
@@ -31,11 +31,13 @@ async function open(q = '', opts = {}) {
 const F = (p, n, dt = 1 / 60) => p.evaluate(([n, dt]) => window.__eh.frames(n, dt, Math.max(1, n)), [n, dt]);
 const S = (p) => p.evaluate(() => window.__eh.state());
 const calls = (p) => p.evaluate(() => window.__eh.sdk.calls.slice());
-const saveOf = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('echo_heist_save_v1') || 'null'));
+const saveOf = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('echo_heist_save_v2') || 'null'));
 async function holdFor(p, key, frames) { await p.keyboard.down(key); await F(p, frames); await p.keyboard.up(key); }
 async function framesUntil(p, pred, max = 3000, step = 15) { for (let i = 0; i < max; i += step) { await F(p, step); if (await p.evaluate(pred)) return true; } return false; }
 async function autoClear(p, id) { await p.evaluate((id) => { window.__eh.autopilot(true, 3); window.__eh.start(id); }, id); const ok = await framesUntil(p, () => window.__eh.state().modal === 'result', 6000, 30); await p.evaluate(() => window.__eh.autopilot(false)); return ok; }
 async function click(p, sel) { await p.click(sel); await F(p, 2); }
+/** play `n` short loops (move a bit, REWIND) — the quickest way to run out of loops */
+async function burnLoops(p, n) { for (let i = 0; i < n; i++) { await holdFor(p, i % 2 ? 'KeyW' : 'KeyS', 10); await p.keyboard.press('KeyR'); await F(p, 55); } }
 // waits for running CSS animations (v1.2 sheet pop-in) so sizes are the settled, on-screen ones
 const rect = (p, sel) => p.evaluate(async (sel) => { await Promise.all(document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => 0))); const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, vis: getComputedStyle(e).display !== 'none' && r.width > 0 }; }, sel);
 const inside = (r, W, H) => r && r.x >= -1 && r.y >= -1 && r.x + r.w <= W + 1 && r.y + r.h <= H + 1;
@@ -56,84 +58,76 @@ const tests = {
     await p.ctx.close();
     return [ok, `calls=${c1.join(',')} title→play chamber ${s1.chamber}, errors=${p.errs.length}`];
   },
-  async E2() { // chamber 01 by keyboard, no text needed: pad → rewind → echo holds door → vault → exit
+  async E2() { // vault 01 by keyboard: walk into range (auto-fire), loop ends -> echo; loop 2 with the echo breaks the core
     const p = await open();
     await click(p, '#bPlay');
-    await holdFor(p, 'KeyD', 80); // (3,5) -> ~(8,5)
-    await holdFor(p, 'KeyS', 48); // down to the pad (8,8)
-    const onPad = await p.evaluate(() => window.__eh.game.ctx.rec.sim.padOcc[0]);
-    const doorWhileOnPad = await p.evaluate(() => window.__eh.game.ctx.rec.sim.doorOpen[0]);
-    await p.screenshot({ path: `${SHOTS}/c01_loop1_on_pad.png` });
-    await p.keyboard.press('KeyR'); await F(p, 40);
+    await holdFor(p, 'KeyD', 100); // into gun range of the core
+    await F(p, 120);
+    const s1 = await S(p);
+    await p.screenshot({ path: `${SHOTS}/v01_loop1_solo.png` });
+    const looped = await framesUntil(p, () => window.__eh.state().loop === 2, 700, 10);
+    await F(p, 50);
     const s2 = await S(p);
-    // loop 2: walk right through the door the echo now holds, grab the vault, reach the gate
-    await holdFor(p, 'KeyD', 30);
-    await p.screenshot({ path: `${SHOTS}/c01_loop2_echo_holds_door.png` });
-    await holdFor(p, 'KeyD', 170);
-    await p.keyboard.down('KeyW'); await p.keyboard.down('KeyD'); await F(p, 40); await p.keyboard.up('KeyD'); await F(p, 40); await p.keyboard.up('KeyW');
-    const done = await framesUntil(p, () => window.__eh.state().modal === 'result', 200);
+    await holdFor(p, 'KeyD', 100);
+    await F(p, 60);
+    await p.screenshot({ path: `${SHOTS}/v01_loop2_with_echo.png` });
+    const done = await framesUntil(p, () => window.__eh.state().modal === 'result', 700);
     await F(p, 60);
     const sv = await saveOf(p);
     await p.waitForTimeout(900);
-    await p.screenshot({ path: `${SHOTS}/c01_result.png` });
-    const ok = onPad && doorWhileOnPad && s2.loop === 2 && s2.echoes === 1 && done && sv?.cleared?.['1']?.stars === 3 && sv.shards === 50;
+    await p.screenshot({ path: `${SHOTS}/v01_result.png` });
+    const ok = s1.core < 1 && looped && s2.echoes === 1 && done && sv?.cleared?.['1']?.stars === 3 && sv.shards === 50;
     await p.ctx.close();
-    return [ok, `onPad=${onPad} door=${doorWhileOnPad} loop2=${s2.loop}/echoes=${s2.echoes} result=${done} save=${JSON.stringify(sv?.cleared)} shards=${sv?.shards}`];
+    return [ok, `solo core=${s1.core.toFixed(2)} loop2=${s2.loop}/echoes=${s2.echoes} result=${done} save=${JSON.stringify(sv?.cleared)} shards=${sv?.shards}`];
   },
-  async E3() { // Space/arrows/Tab/Backspace never scroll the page
+  async E3() { // Space/arrows/Backspace never scroll the page
     const p = await open();
     await click(p, '#bPlay');
-    const prevented = await p.evaluate(() => ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Backspace'].map(code => { const e = new KeyboardEvent('keydown', { code, key: code, cancelable: true, bubbles: true }); window.dispatchEvent(e); return e.defaultPrevented; }));
+    const prevented = await p.evaluate(() => ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backspace'].map(code => { const e = new KeyboardEvent('keydown', { code, key: code, cancelable: true, bubbles: true }); window.dispatchEvent(e); return e.defaultPrevented; }));
     const scroll = await p.evaluate(() => [scrollX, scrollY, document.documentElement.scrollHeight <= innerHeight]);
     await p.ctx.close();
     return [prevented.every(Boolean) && scroll[0] === 0 && scroll[1] === 0, `preventDefault=${prevented} scroll=${scroll}`];
   },
-  async E4() { // hit -> only this loop restarts in 0.3 s, echoes stay
+  async E4() { // going down: red flash, the downed run still becomes an echo, the next loop starts
     const p = await open();
-    await p.evaluate(() => window.__eh.start(4));
-    await holdFor(p, 'KeyW', 20); await p.keyboard.press('KeyR'); await F(p, 40); // echo 1 (not on the pad)
-    await holdFor(p, 'KeyD', 112); // to the shaft at col 16
-    await p.keyboard.down('KeyS'); // down into the always-on beam (row 5)
-    const died = await framesUntil(p, () => window.__eh.game.fxDeath !== null, 200, 1);
-    await p.keyboard.up('KeyS');
-    const sA = await S(p);
-    await p.screenshot({ path: `${SHOTS}/c03_hit.png` });
-    await F(p, 20);
-    const sB = await S(p);
-    await p.ctx.close();
-    return [died && sB.phase === 'ready' && sB.echoes === 1 && sB.loop === 2, `died=${died} phase ${sA.phase}->${sB.phase} echoes=${sB.echoes} loop=${sB.loop}`];
-  },
-  async E5() { // ECHO HINT: rewarded ad (modal pauses play, spinner blocks input) and the Shards alternative
-    const p = await open('', { save: { v: 1, shards: 200 } });
     await p.evaluate(() => window.__eh.start(2));
-    await F(p, 5);
-    const hintBtn = await rect(p, '#bHint');
-    await p.keyboard.press('KeyH'); await F(p, 2);
-    const m = (await S(p)).modal;
-    const ra = await rect(p, '#hAd'), rs = await rect(p, '#hShards');
-    const adLabel = await p.evaluate(() => !!document.querySelector('#hAd .vid'));
-    await p.screenshot({ path: `${SHOTS}/hint_offer.png` });
-    await p.click('#hAd');
-    const spin = await p.evaluate(() => !document.getElementById('adBlocker').classList.contains('hidden'));
-    const playingDuringAd = (await S(p)).playing;
-    await p.waitForTimeout(800); await F(p, 3);
+    await holdFor(p, 'KeyD', 60);
+    await p.evaluate(() => { const pl = window.__eh.game.ctx.rec.sim.player; pl.hp = 1; });
+    await p.keyboard.down('KeyD');
+    const down = await framesUntil(p, () => window.__eh.game.fxDown !== null, 500, 1);
+    await p.keyboard.up('KeyD');
+    await F(p, 10);
+    await p.screenshot({ path: `${SHOTS}/v02_down.png` });
+    await F(p, 100);
     const s = await S(p);
-    const hintOn = await p.evaluate(() => !!window.__eh.game.hint);
-    await p.screenshot({ path: `${SHOTS}/hint_path.png` });
-    // second chamber: shards path
-    await p.evaluate(() => window.__eh.start(3)); await F(p, 3);
-    await p.keyboard.press('KeyH'); await F(p, 2); await p.click('#hShards'); await F(p, 2);
-    const sv = await saveOf(p);
-    const c = await calls(p);
+    const end = await p.evaluate(() => window.__eh.game.ctx.rec.echoes[0]?.end);
     await p.ctx.close();
-    const same = Math.abs(ra.w - rs.w) < 1 && Math.abs(ra.h - rs.h) < 1;
-    return [hintBtn.vis && m === 'hint' && same && adLabel && spin && !playingDuringAd && s.modal === '' && hintOn && sv.shards === 120 && sv.hints['2'] && sv.hints['3'] && c.includes('requestAd:rewarded') && c.includes('adFinished'),
-      `modal=${m} equal size ${ra.w}x${ra.h} vs ${rs.w}x${rs.h} adLabel=${adLabel} spinner=${spin} playingDuringAd=${playingDuringAd} hintShown=${hintOn} shards=${sv.shards}`];
+    return [down && s.loop === 2 && s.echoes === 1 && end === 'down' && s.phase === 'ready', `down=${down} loop=${s.loop} echoes=${s.echoes} echo end=${end} phase=${s.phase}`];
   },
-  async E6() { // out of loops -> equal-size choices; Overclock (rewarded) -> next NEXT CHAMBER has no midgame
-    const p = await open('', { save: { v: 1, shards: 0, clearsSinceAd: 5 } });
+  async E5() { // upgrades from the pause menu apply to the next loop; v1 saves migrate (shards + 10 per old clear)
+    const p = await open('', { saveV1: { v: 1, shards: 100, cleared: { 1: { stars: 3 }, 2: { stars: 2 }, 3: { stars: 1 } }, lang: 'en', muted: false } });
+    await F(p, 3);
+    const mig = await saveOf(p);
+    await p.evaluate(() => window.__eh.start(1)); await holdFor(p, 'KeyD', 10);
+    await p.keyboard.press('KeyP'); await F(p, 2);
+    await p.click('#pLab'); await F(p, 2);
+    await p.screenshot({ path: `${SHOTS}/upgrades_from_pause.png` });
+    await p.click('#lu_power'); await F(p, 2);
+    const lvl = await p.evaluate(() => window.__eh.game.ctx.rec.levels.power);
+    await p.click('#lClose'); await F(p, 2);
+    const modal = (await S(p)).modal;
+    await p.click('#pResume'); await F(p, 2);
+    await p.keyboard.press('KeyR'); await F(p, 60);
+    const dmg = await p.evaluate(() => window.__eh.game.ctx.rec.sim.player.dmg);
+    const sv = await saveOf(p);
+    await p.ctx.close();
+    return [mig.v === 2 && mig.shards === 130 && mig.cleared && Object.keys(mig.cleared).length === 0 && lvl === 1 && modal === 'pause' && Math.abs(dmg - 1.1) < 1e-9 && sv.shards === 70 && sv.upgrades.power === 1,
+      `migrated shards=${mig.shards} clears=${Object.keys(mig.cleared || {}).length}; power lv=${lvl}, back to ${modal}, next-loop dmg=${dmg}, shards=${sv.shards}`];
+  },
+  async E6() { // out of loops -> equal-size choices; Overclock (rewarded) -> next NEXT VAULT has no midgame
+    const p = await open('', { save: { v: 2, shards: 0, clearsSinceAd: 5 } });
     await p.evaluate(() => window.__eh.start(1)); await F(p, 3);
-    for (let i = 0; i < 3; i++) { await holdFor(p, i % 2 ? 'KeyW' : 'KeyS', 12); await p.keyboard.press('KeyR'); await F(p, 35); }
+    await burnLoops(p, 4);
     const s = await S(p);
     const ids = ['#oRetry', '#oUndo', '#oRestart', '#oAd', '#oShards'];
     const rs = []; for (const id of ids) rs.push(await rect(p, id));
@@ -141,9 +135,8 @@ const tests = {
     await p.click('#oAd'); await p.waitForTimeout(700); await F(p, 3);
     const s2 = await S(p);
     const max = await p.evaluate(() => window.__eh.game.ctx.rec.maxLoops);
-    // finish chamber with the remaining loop: undo all, autopilot solution
     await p.evaluate(() => { const g = window.__eh.game; g.ctx.rec.restartChamber(); window.__eh.autopilot(true, 2); });
-    await framesUntil(p, () => window.__eh.state().modal === 'result', 2000, 30);
+    await framesUntil(p, () => window.__eh.state().modal === 'result', 3000, 30);
     await p.evaluate(() => window.__eh.autopilot(false));
     const before = (await calls(p)).filter(c => c === 'requestAd:midgame').length;
     await p.click('#rNext'); await p.waitForTimeout(300); await F(p, 3);
@@ -151,10 +144,10 @@ const tests = {
     const s3 = await S(p);
     await p.ctx.close();
     const equal = rs.every(r => r && Math.abs(r.h - rs[0].h) < 1) && Math.abs(rs[3].w - rs[4].w) < 1;
-    return [s.modal === 'out' && equal && s2.modal === '' && max === 4 && after === before && s3.chamber === 2, `modal=${s.modal} sizes=${rs.map(r => r && `${r.w|0}x${r.h|0}`).join(' ')} overclock max=${max} midgame before/after NEXT=${before}/${after} now chamber ${s3.chamber}`];
+    return [s.modal === 'out' && equal && s2.modal === '' && max === 5 && after === before && s3.chamber === 2, `modal=${s.modal} sizes=${rs.map(r => r && `${r.w|0}x${r.h|0}`).join(' ')} overclock max=${max} midgame before/after NEXT=${before}/${after} now vault ${s3.chamber}`];
   },
   async E7() { // midgame cadence: only on NEXT CHAMBER, every 2–3 clears; never on retry / pause / settings / lab
-    const p = await open('', { save: { v: 1, shards: 1000 } });
+    const p = await open('', { save: { v: 2, shards: 1000 } });
     const mid = async () => (await calls(p)).filter(c => c === 'requestAd:midgame').length;
     const log = [];
     for (let id = 1; id <= 6; id++) {
@@ -180,34 +173,36 @@ const tests = {
     return [total >= 2 && gaps.every(g => g >= 2 && g <= 3) && m2 === m1 && !c.some(x => x === 'requestAd:rewarded'), `midgame per NEXT (chamber:count) ${log.join(' ')}; gaps=${gaps}; pause/settings/lab ads=${m2 - m1}`];
   },
   async E8() { // adError / unfilled: no freeze, no reward, notice shown
-    const p = await open('&adfail=1', { save: { v: 1, shards: 0 } });
-    await p.evaluate(() => window.__eh.start(2)); await F(p, 3);
-    await p.keyboard.press('KeyH'); await F(p, 2); await p.click('#hAd'); await p.waitForTimeout(500); await F(p, 3);
+    const p = await open('&adfail=1', { save: { v: 2, shards: 0 } });
+    await p.evaluate(() => window.__eh.start(1)); await F(p, 3);
+    await burnLoops(p, 4);
+    await p.click('#oAd'); await p.waitForTimeout(500); await F(p, 3);
     const s = await S(p);
-    const note = await p.evaluate(() => document.getElementById('hNote')?.textContent);
+    const note = await p.evaluate(() => document.getElementById('oNote')?.textContent);
     const blocker = await p.evaluate(() => document.getElementById('adBlocker').classList.contains('hidden'));
-    await p.click('#hClose'); await F(p, 2);
+    const max = await p.evaluate(() => window.__eh.game.ctx.rec.maxLoops);
+    await p.click('#oRetry'); await F(p, 2);
     await holdFor(p, 'KeyD', 20);
     const s2 = await S(p);
-    const sv = await saveOf(p);
     await p.ctx.close();
-    return [s.modal === 'hint' && /unavailable/i.test(note) && blocker && !s.adBusy && s2.phase === 'running' && !(sv?.hints?.['2']), `after adError modal=${s.modal} note="${note}" spinner hidden=${blocker}, game resumes phase=${s2.phase}`];
+    return [s.modal === 'out' && /unavailable/i.test(note) && blocker && !s.adBusy && max === 4 && s2.phase === 'running', `after adError modal=${s.modal} note="${note}" spinner hidden=${blocker} loops=${max}, game resumes phase=${s2.phase}`];
   },
   async E9() { // AdBlock: ad buttons disabled with notice, Shards alternative still works; midgame skipped silently
-    const p = await open('&adblock=1', { save: { v: 1, shards: 150, clearsSinceAd: 9 } });
-    await p.evaluate(() => window.__eh.start(2)); await F(p, 3);
-    await p.keyboard.press('KeyH'); await F(p, 2);
-    const dis = await p.evaluate(() => document.getElementById('hAd').disabled);
-    const note = await p.evaluate(() => document.getElementById('hNote')?.textContent);
-    await p.click('#hShards'); await F(p, 2);
+    const p = await open('&adblock=1', { save: { v: 2, shards: 150, clearsSinceAd: 9 } });
+    await p.evaluate(() => window.__eh.start(1)); await F(p, 3);
+    await burnLoops(p, 4);
+    const dis = await p.evaluate(() => document.getElementById('oAd').disabled);
+    const note = await p.evaluate(() => document.getElementById('oNote')?.textContent);
+    await p.click('#oShards'); await F(p, 2);
+    const max = await p.evaluate(() => window.__eh.game.ctx.rec.maxLoops);
     await autoClear(p, 2);
     await p.click('#rNext'); await p.waitForTimeout(300); await F(p, 3);
-    const s = await S(p); const c = await calls(p);
+    const s = await S(p); const c = await calls(p); const sv = await saveOf(p);
     await p.ctx.close();
-    return [dis && /unavailable/i.test(note) && s.chamber === 3 && !c.includes('requestAd:midgame'), `ad button disabled=${dis} note="${note}" next chamber ${s.chamber} without midgame call`];
+    return [dis && /unavailable/i.test(note) && max === 5 && s.chamber === 3 && !c.includes('requestAd:midgame'), `ad button disabled=${dis} note="${note}" shards overclock -> ${max} loops, next vault ${s.chamber} without midgame call (shards ${sv.shards})`];
   },
   async E10() { // Basic Launch / ads disabled: requestAd errors -> flow continues
-    const p = await open('&noads=1', { save: { v: 1, shards: 0, clearsSinceAd: 9 } });
+    const p = await open('&noads=1', { save: { v: 2, shards: 0, clearsSinceAd: 9 } });
     await autoClear(p, 1);
     await p.click('#rNext'); await p.waitForTimeout(400); await F(p, 3);
     const s = await S(p); const c = await calls(p);
@@ -240,10 +235,10 @@ const tests = {
     await q.ctx.close();
     return [m1 && hasPauseMute && !m2 && sv.muted === false && m3, `HUD mute=${m1}, pause toggle -> ${m2}, saved=${sv.muted}, SDK muteAudio -> ${m3}`];
   },
-  async E13() { // mobile: floating joystick + GADGET button (touch events)
+  async E13() { // mobile: floating joystick + DASH button (touch events)
     const p = await open('', { viewport: { width: 800, height: 450 }, touch: true, mobile: true });
     await p.tap('#bPlay'); await F(p, 3);
-    const vis = { gadget: await rect(p, '#bGadget'), swap: await rect(p, '#bSwap'), zone: await rect(p, '#touchZone'), rewind: await rect(p, '#bRewind'), undo: await rect(p, '#bUndo'), pause: await rect(p, '#bPause') };
+    const vis = { dash: await rect(p, '#bGadget'), zone: await rect(p, '#touchZone'), rewind: await rect(p, '#bRewind'), undo: await rect(p, '#bUndo'), pause: await rect(p, '#bPause') };
     const s0 = await S(p);
     const cdp = await p.ctx.newCDPSession(p);
     const touch = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
@@ -254,24 +249,24 @@ const tests = {
     await touch('touchEnd', 0, 0); await F(p, 2);
     const s1 = await S(p);
     await p.tap('#bGadget'); await F(p, 2);
-    const trig = await p.evaluate(() => window.__eh.game.ctx.rec.sim.triggers.length);
+    const cd = await p.evaluate(() => window.__eh.game.ctx.rec.sim.player.dashCd);
     await p.ctx.close();
     const W = 800, H = 450;
-    const allIn = Object.entries(vis).every(([k, r]) => r && (k === 'swap' || r.vis !== false) && inside(r, W, H));
-    return [allIn && s1.x > s0.x + 50 && trig === 1, `controls inside 800x450=${allIn} joystick moved x ${s0.x}->${s1.x} gadget triggers=${trig} gadget btn ${vis.gadget.w|0}px`];
+    const allIn = Object.values(vis).every(r => r && r.vis !== false && inside(r, W, H));
+    return [allIn && s1.x > s0.x + 50 && cd > 0, `controls inside 800x450=${allIn} joystick moved x ${s0.x}->${s1.x} dash cooldown=${cd} dash btn ${vis.dash.w|0}px`];
   },
   async E14() { // responsive 16:9 sizes: no overlap / cut-off of HUD buttons, timeline, gadget panel, modals
     const sizes = [[821, 462], [907, 510], [1920, 1080], [800, 450]];
     const out = [];
     let ok = true;
     for (const [W, H] of sizes) {
-      const p = await open('', { viewport: { width: W, height: H }, save: { v: 1, shards: 320, cleared: { 1: { stars: 3, bestLoops: 2, bestTicks: 300 }, 2: { stars: 2, bestLoops: 4, bestTicks: 300 } }, gadgets: { dash: { owned: true, lv: 2 }, shield: { owned: true, lv: 1 }, emp: { owned: false, lv: 1 }, lure: { owned: false, lv: 1 } } } });
+      const p = await open('', { viewport: { width: W, height: H }, save: { v: 2, shards: 320, cleared: { 1: { stars: 3, bestLoops: 2, bestTicks: 300 }, 2: { stars: 2, bestLoops: 4, bestTicks: 300 } }, upgrades: { power: 1, rate: 2, armor: 0, dash: 4 } } });
       await p.screenshot({ path: `${SHOTS}/title_${W}x${H}.png` });
       const t = { play: await rect(p, '#bPlay'), ch: await rect(p, '#bChambers'), lab: await rect(p, '#bLab'), daily: await rect(p, '#bDaily') };
       await p.evaluate(() => { window.__eh.autopilot(true, 3); window.__eh.start(24); });
       await F(p, 900);
       await p.screenshot({ path: `${SHOTS}/gameplay_c24_${W}x${H}.png` });
-      const h = {}; for (const id of ['bHint', 'bUndo', 'bRewind', 'bMute', 'bPause', 'gadgetPanel']) h[id] = await rect(p, '#' + id);
+      const h = {}; for (const id of ['bUndo', 'bRewind', 'bMute', 'bPause', 'gadgetPanel']) h[id] = await rect(p, '#' + id);
       const stage = await rect(p, '#stage');
       // the canvas timeline ends at logical x=1070, the gadget panel starts at 1080: map to px
       const k = stage.w / 1280;
@@ -314,7 +309,7 @@ const tests = {
     return [s0.screen === 'replay' && s1.modal === 'result' && sim && sim.i >= 150 && sim.i < 160, `screen=${s0.screen} replay tick ${sim?.i}/${sim?.n} -> back to result (${s1.modal}), final loop ${replayClear} ticks`];
   },
   async E16() { // Daily Seeded Vault: 3 stages, claim reward once, streak
-    const p = await open('', { save: { v: 1, shards: 0 } });
+    const p = await open('', { save: { v: 2, shards: 0 } });
     await click(p, '#bDaily');
     await p.screenshot({ path: `${SHOTS}/daily_vault.png` });
     await p.click('#dStart'); await p.waitForTimeout(100); await F(p, 3);
@@ -322,7 +317,7 @@ const tests = {
     const stages = [];
     for (let st = 1; st <= 3; st++) {
       await p.evaluate(() => window.__eh.autopilot(true, 3));
-      const ok = await framesUntil(p, () => ['dstage', 'dresult'].includes(window.__eh.state().modal), 4000, 30);
+      const ok = await framesUntil(p, () => ['dstage', 'dresult'].includes(window.__eh.state().modal), 6000, 30);
       await p.evaluate(() => window.__eh.autopilot(false));
       stages.push(ok);
       if (st < 3) { await p.click('#dsNext'); await F(p, 3); }
@@ -333,19 +328,20 @@ const tests = {
     await p.ctx.close();
     return [s0.kind === 'daily' && stages.every(Boolean) && sv.daily.cleared && sv.daily.claimed && sv.shards === 60 && sv.daily.streak === 1, `stages=${stages} shards=${sv.shards} streak=${sv.daily.streak} date=${sv.daily.date}`];
   },
-  async E17() { // gadget lab: unlock with Shards, upgrade, persists across reload; sector-1 clear unlocks the shield
-    const p = await open('', { save: { v: 1, shards: 1000 } });
+  async E17() { // upgrade lab: buy with Shards, persists across reload, a maxed stat shows MAX
+    const p = await open('', { save: { v: 2, shards: 1000, upgrades: { power: 0, rate: 0, armor: 0, dash: 3 } } });
     await click(p, '#bLab');
-    await p.click('#lu_emp'); await F(p, 2);
+    await p.click('#lu_power'); await F(p, 2);
+    await p.click('#lu_armor'); await F(p, 2);
     await p.click('#lu_dash'); await F(p, 2);
-    await p.screenshot({ path: `${SHOTS}/gadget_lab.png` });
+    const maxBtn = await p.evaluate(() => document.getElementById('lu_dash').disabled);
+    await p.screenshot({ path: `${SHOTS}/upgrade_lab.png` });
     await p.reload(); await p.waitForFunction(() => window.__eh && window.__eh.game && window.__eh.game.engine);
     const sv = await saveOf(p);
-    // chamber 6 clear grants Prism Shield
-    await autoClear(p, 6);
-    const sv2 = await saveOf(p);
+    await p.evaluate(() => window.__eh.start(1)); await F(p, 2);
+    const hp = await p.evaluate(() => window.__eh.game.ctx.rec.sim.player.maxHp);
     await p.ctx.close();
-    return [sv.shards === 600 && sv.gadgets.emp.owned && sv.gadgets.dash.lv === 2 && sv2.gadgets.shield.owned, `after unlock EMP(250)+dash Lv2(150): shards=${sv.shards} emp=${sv.gadgets.emp.owned} dash lv=${sv.gadgets.dash.lv}; shield after S1 clear=${sv2.gadgets.shield.owned}`];
+    return [sv.shards === 1000 - 60 - 70 - 240 && sv.upgrades.power === 1 && sv.upgrades.armor === 1 && sv.upgrades.dash === 4 && maxBtn && hp === 4, `shards=${sv.shards} upgrades=${JSON.stringify(sv.upgrades)} dash maxed=${maxBtn} hp=${hp}`];
   },
   async E18() { // focus loss pauses the game (gameplayStop), resume works
     const p = await open();
@@ -372,7 +368,7 @@ const tests = {
     const cssUrls = [...css.matchAll(/url\(([^)]+)\)/g)].map(m => m[1]).filter(u => !u.startsWith('./') && !u.startsWith('data:'));
     return [absAssets.length === 0 && urls.length === 0 && !fsBtn && !anchors && size < 4 * 1024 * 1024 && files.length < 1500 && cssUrls.length === 0, `files=${files.length} size=${(size / 1024).toFixed(1)}KB nonRelative=${absAssets} externalUrls=${urls} fullscreen=${fsBtn} anchors=${anchors} cssUrls=${cssUrls}`];
   },
-  async E21() { // v1.2 onboarding: objective pill walks chamber 01 step by step, intro card fades, tips on new mechanics
+  async E21() { // onboarding: objective pill walks vault 01 step by step, intro card fades, tips on new threats
     const p = await open();
     await click(p, '#bPlay');
     const O = () => p.evaluate(() => window.__eh.game.objective()?.text || '');
@@ -381,20 +377,19 @@ const tests = {
     const intro0 = await I();
     steps.push(await O());
     await holdFor(p, 'KeyD', 20); steps.push(await O());
-    await holdFor(p, 'KeyD', 60); await holdFor(p, 'KeyS', 48); steps.push(await O());
+    await holdFor(p, 'KeyD', 80); await F(p, 160); steps.push(await O());
     const introGone = (await I()) === null;
-    await p.keyboard.press('KeyR'); await F(p, 40); steps.push(await O());
-    await p.screenshot({ path: `${SHOTS}/v12_c01_objective.png` });
-    // tips: chamber 03 introduces lasers, chamber 06 has no new mechanic
+    await p.keyboard.press('KeyR'); await F(p, 60); steps.push(await O());
+    await p.screenshot({ path: `${SHOTS}/v01_objective.png` });
     await p.evaluate(() => window.__eh.start(3)); await F(p, 2);
     const tip3 = (await I())?.tipHead || '';
-    await p.screenshot({ path: `${SHOTS}/v12_c03_intro.png` });
-    await p.evaluate(() => window.__eh.start(6)); await F(p, 2);
-    const tip6 = (await I())?.tipHead;
+    await p.screenshot({ path: `${SHOTS}/v03_intro.png` });
+    await p.evaluate(() => window.__eh.start(4)); await F(p, 2);
+    const tip4 = (await I())?.tipHead;
     await p.ctx.close();
-    const want = ['MOVE TO START — THE 8 s LOOP BEGINS', 'STEP ON THE PAD — IT OPENS THE DOOR', 'NOW PRESS REWIND [R]', 'YOUR ECHO HOLDS THE DOOR — GRAB THE VAULT'];
-    const ok = JSON.stringify(steps) === JSON.stringify(want) && intro0?.a === 1 && /FIRST ECHO/.test(intro0.name) && introGone && /LASERS/.test(tip3) && tip6 === undefined;
-    return [ok, `steps=${steps.join(' | ')} intro=${intro0?.name}/${intro0?.tipHead} gone=${introGone} tip3=${tip3} tip6=${tip6}`];
+    const want = ['MOVE WITH WASD / ARROWS — YOU SHOOT AUTOMATICALLY', 'STAY NEAR THE CORE — YOUR GUN DOES THE REST', 'NOT ENOUGH ALONE? PRESS REWIND [R]', 'YOUR ECHO REPEATS THE LAST RUN — NOW YOU ARE TWO'];
+    const ok = JSON.stringify(steps) === JSON.stringify(want) && intro0?.a === 1 && /FIRST CREW/.test(intro0.name) && introGone && /DRONE SWARM/.test(tip3) && tip4 === undefined;
+    return [ok, `steps=${steps.join(' | ')} intro=${intro0?.name}/${intro0?.tipHead} gone=${introGone} tip3=${tip3} tip4=${tip4}`];
   },
   async E20() { // real CrazyGames SDK v3 script in 'local' environment (localhost), if reachable
     let p;
@@ -402,10 +397,10 @@ const tests = {
     await F(p, 10);
     const env = await p.evaluate(() => window.__eh.sdk.env);
     // a rewarded ad through the real SDK (local environment shows its own demo ad or errors) must never hang
-    await p.evaluate(() => window.__eh.start(2)); await F(p, 3);
-    await p.keyboard.press('KeyH'); await F(p, 2);
-    const canAd = await p.evaluate(() => !document.getElementById('hAd').disabled);
-    if (canAd) { await p.click('#hAd'); await p.waitForFunction(() => !window.__eh.state().adBusy, null, { timeout: 30000 }).catch(() => { }); }
+    await p.evaluate(() => window.__eh.start(1)); await F(p, 3);
+    await burnLoops(p, 4);
+    const canAd = await p.evaluate(() => !!document.getElementById('oAd') && !document.getElementById('oAd').disabled);
+    if (canAd) { await p.click('#oAd'); await p.waitForFunction(() => !window.__eh.state().adBusy, null, { timeout: 30000 }).catch(() => { }); }
     await F(p, 3);
     const busy = (await S(p)).adBusy;
     await p.evaluate(() => window.__eh.game.toTitle()); await F(p, 2);

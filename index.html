@@ -5,9 +5,9 @@
   <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>Echo Heist — 8-Second Loop</title>
+  <title>Echo Heist: Crew of One</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='#030816'/%3E%3Ccircle cx='11' cy='16' r='6' fill='#3b82f6' opacity='.6'/%3E%3Ccircle cx='18' cy='16' r='7' fill='#0b1530' stroke='#00f5ff' stroke-width='2'/%3E%3Cpath d='M20 12a5 5 0 0 1 0 8z' fill='#00f5ff'/%3E%3C/svg%3E" />
-  <meta name="description" content="Every 8 seconds time rewinds and your past self stays behind as an Echo. Team up with your own echoes to crack 24 security vaults." />
+  <meta name="description" content="You have 10 seconds to break the vault core. Not enough? Rewind: your past runs fight beside you as echoes. Build a crew of one and crack 24 vaults." />
 </head>
 <body>
   <div id="stage">
@@ -16,7 +16,6 @@
     <div id="joy" class="hidden"><div id="joyKnob"></div></div>
 
     <div id="hudBtns" class="hidden">
-      <button id="bHint" class="hb icon" aria-label="Hint">?</button>
       <button id="bUndo" class="hb"><span class="k">Z</span><span id="tUndo">UNDO</span></button>
       <button id="bRewind" class="hb rw"><span class="k">R</span><span id="tRewind">REWIND</span></button>
       <button id="bMute" class="hb icon" aria-label="Mute"></button>
@@ -28,22 +27,21 @@
       <div class="gtxt"><div id="gName"></div><div id="gKeys"></div></div>
       <div id="gCd"></div>
     </div>
-    <button id="bGadget" class="hidden"><div id="bgIcon"></div><span id="bgTxt">GADGET</span></button>
-    <button id="bSwap" class="hidden">⇄</button>
+    <button id="bGadget" class="hidden"><div id="bgIcon"></div><span id="bgTxt">DASH</span></button>
 
     <div id="title" class="hidden">
       <div class="logo"><span class="l1">ECHO</span><span class="l2">HEIST</span></div>
-      <div id="tSub" class="sub">8-SECOND LOOP</div>
+      <div id="tSub" class="sub">CREW OF ONE</div>
       <button id="bPlay" class="btn primary big">PLAY</button>
       <div class="row">
-        <button id="bChambers" class="btn">CHAMBERS</button>
+        <button id="bChambers" class="btn">VAULTS</button>
         <button id="bDaily" class="btn">DAILY VAULT</button>
-        <button id="bLab" class="btn">GADGET LAB</button>
+        <button id="bLab" class="btn">UPGRADES</button>
       </div>
       <div id="howto" class="howto">
-        <div class="hs"><b class="n1">1</b><span id="hw1">ACT FOR 8 SECONDS</span></div><i></i>
+        <div class="hs"><b class="n1">1</b><span id="hw1">FIGHT FOR 10 SECONDS</span></div><i></i>
         <div class="hs"><b class="n2">2</b><span id="hw2">REWIND</span></div><i></i>
-        <div class="hs"><b class="n3">3</b><span id="hw3">TEAM UP WITH YOUR ECHOES</span></div>
+        <div class="hs"><b class="n3">3</b><span id="hw3">YOUR PAST SELVES FIGHT WITH YOU</span></div>
       </div>
       <div id="titleShards" class="shards"></div>
       <button id="bTitleMute" class="hb icon corner" aria-label="Mute"></button>

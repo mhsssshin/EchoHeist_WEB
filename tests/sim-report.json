@@ -1,716 +1,780 @@
 {
- "date": "2026-12-12T16:11:42.517Z",
- "solver": [
+ "date": "2026-12-13T00:31:30.424Z",
+ "vaults": [
   {
    "id": 1,
-   "name": "First Echo",
+   "name": "First Crew",
    "sector": 1,
-   "maxLoops": 3,
    "par": 2,
-   "loopsLv1": 2,
-   "ticksLv1": 265,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 2,
-   "log": []
+   "maxLoops": 4,
+   "coreHp": 80,
+   "ok": true,
+   "loops": 2,
+   "ticks": 477,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 1,
+   "damage": [
+    52,
+    80
+   ]
   },
   {
    "id": 2,
-   "name": "Relay",
+   "name": "Turret Row",
    "sector": 1,
+   "par": 2,
    "maxLoops": 4,
-   "par": 3,
-   "loopsLv1": 3,
-   "ticksLv1": 270,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 3,
-   "log": []
+   "coreHp": 50,
+   "ok": true,
+   "loops": 2,
+   "ticks": 395,
+   "log": [
+    "L1 down@342"
+   ],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 1,
+   "damage": [
+    26,
+    50
+   ]
   },
   {
    "id": 3,
-   "name": "Red Line",
+   "name": "Swarm",
    "sector": 1,
-   "maxLoops": 3,
-   "par": 2,
-   "loopsLv1": 2,
-   "ticksLv1": 361,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 2,
-   "log": []
+   "par": 3,
+   "maxLoops": 5,
+   "coreHp": 115,
+   "ok": true,
+   "loops": 3,
+   "ticks": 534,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 2,
+   "damage": [
+    36,
+    82,
+    115
+   ]
   },
   {
    "id": 4,
-   "name": "Blackout",
+   "name": "Crossfire",
    "sector": 1,
-   "maxLoops": 3,
-   "par": 2,
-   "loopsLv1": 2,
-   "ticksLv1": 409,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 2,
-   "log": []
+   "par": 3,
+   "maxLoops": 5,
+   "coreHp": 116,
+   "ok": true,
+   "loops": 3,
+   "ticks": 519,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 2,
+   "damage": [
+    30,
+    85,
+    116
+   ]
   },
   {
    "id": 5,
-   "name": "Flash Step",
+   "name": "Bodyguard",
    "sector": 1,
-   "maxLoops": 3,
-   "par": 2,
-   "loopsLv1": 2,
-   "ticksLv1": 223,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 2,
-   "log": []
+   "par": 3,
+   "maxLoops": 5,
+   "coreHp": 111,
+   "ok": true,
+   "loops": 3,
+   "ticks": 503,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 2,
+   "damage": [
+    31,
+    82,
+    111
+   ]
   },
   {
    "id": 6,
-   "name": "Glass Relay",
+   "name": "Lobby Core",
    "sector": 1,
-   "maxLoops": 5,
    "par": 4,
-   "loopsLv1": 4,
-   "ticksLv1": 297,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 4,
-   "log": []
+   "maxLoops": 6,
+   "coreHp": 136,
+   "ok": true,
+   "loops": 4,
+   "ticks": 515,
+   "log": [
+    "L3 down@568"
+   ],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 3,
+   "damage": [
+    20,
+    65,
+    110,
+    136
+   ]
   },
   {
    "id": 7,
-   "name": "Prism Shield",
+   "name": "Shield Pylons",
    "sector": 2,
-   "maxLoops": 3,
-   "par": 2,
-   "loopsLv1": 2,
-   "ticksLv1": 327,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 2,
-   "log": []
+   "par": 3,
+   "maxLoops": 5,
+   "coreHp": 98,
+   "ok": true,
+   "loops": 3,
+   "ticks": 544,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 2,
+   "damage": [
+    25,
+    74,
+    98
+   ]
   },
   {
    "id": 8,
-   "name": "Crossfire",
+   "name": "Guardian",
    "sector": 2,
-   "maxLoops": 3,
-   "par": 2,
-   "loopsLv1": 2,
-   "ticksLv1": 327,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 2,
-   "log": []
+   "par": 3,
+   "maxLoops": 5,
+   "coreHp": 92,
+   "ok": true,
+   "loops": 3,
+   "ticks": 529,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 2,
+   "damage": [
+    31,
+    77,
+    92
+   ]
   },
   {
    "id": 9,
-   "name": "Gatekeeper",
+   "name": "Split Duty",
    "sector": 2,
-   "maxLoops": 4,
-   "par": 3,
-   "loopsLv1": 3,
-   "ticksLv1": 443,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 3,
-   "log": []
+   "par": 4,
+   "maxLoops": 6,
+   "coreHp": 95,
+   "ok": true,
+   "loops": 4,
+   "ticks": 575,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 3,
+   "damage": [
+    1,
+    37,
+    82,
+    95
+   ]
   },
   {
    "id": 10,
-   "name": "Hot Pads",
+   "name": "Phalanx",
    "sector": 2,
-   "maxLoops": 4,
-   "par": 3,
-   "loopsLv1": 3,
-   "ticksLv1": 271,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 3,
-   "log": []
+   "par": 4,
+   "maxLoops": 6,
+   "coreHp": 52,
+   "ok": true,
+   "loops": 4,
+   "ticks": 561,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 2,
+   "damage": [
+    0,
+    16,
+    33,
+    52
+   ]
   },
   {
    "id": 11,
-   "name": "Mirror Hall",
+   "name": "Prism Maze",
    "sector": 2,
-   "maxLoops": 4,
-   "par": 3,
-   "loopsLv1": 3,
-   "ticksLv1": 376,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 3,
-   "log": []
+   "par": 4,
+   "maxLoops": 6,
+   "coreHp": 125,
+   "ok": true,
+   "loops": 4,
+   "ticks": 558,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 2,
+   "damage": [
+    21,
+    65,
+    105,
+    125
+   ]
   },
   {
    "id": 12,
    "name": "Prism Core",
    "sector": 2,
-   "maxLoops": 5,
    "par": 4,
-   "loopsLv1": 4,
-   "ticksLv1": 409,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 4,
-   "log": []
+   "maxLoops": 6,
+   "coreHp": 75,
+   "ok": true,
+   "loops": 4,
+   "ticks": 586,
+   "log": [
+    "L1 down@595",
+    "L3 down@378"
+   ],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 3,
+   "damage": [
+    0,
+    22,
+    0,
+    75
+   ]
   },
   {
    "id": 13,
-   "name": "Watcher",
+   "name": "Factory Floor",
    "sector": 3,
-   "maxLoops": 3,
-   "par": 2,
-   "loopsLv1": 2,
-   "ticksLv1": 255,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 2,
-   "log": []
+   "par": 3,
+   "maxLoops": 5,
+   "coreHp": 108,
+   "ok": true,
+   "loops": 3,
+   "ticks": 519,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 2,
+   "damage": [
+    25,
+    79,
+    108
+   ]
   },
   {
    "id": 14,
-   "name": "Static",
+   "name": "Bomb Squad",
    "sector": 3,
-   "maxLoops": 3,
-   "par": 2,
-   "loopsLv1": 2,
-   "ticksLv1": 326,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 2,
-   "log": []
+   "par": 3,
+   "maxLoops": 5,
+   "coreHp": 116,
+   "ok": true,
+   "loops": 3,
+   "ticks": 508,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 2,
+   "damage": [
+    37,
+    86,
+    116
+   ]
   },
   {
    "id": 15,
-   "name": "Handshake",
+   "name": "Assembly",
    "sector": 3,
-   "maxLoops": 3,
-   "par": 2,
-   "loopsLv1": 2,
-   "ticksLv1": 427,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 2,
-   "log": []
+   "par": 4,
+   "maxLoops": 6,
+   "coreHp": 138,
+   "ok": true,
+   "loops": 4,
+   "ticks": 550,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 3,
+   "damage": [
+    4,
+    59,
+    113,
+    138
+   ]
   },
   {
    "id": 16,
-   "name": "Holo-Lure",
+   "name": "Rush Hour",
    "sector": 3,
-   "maxLoops": 4,
-   "par": 3,
-   "loopsLv1": 3,
-   "ticksLv1": 401,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 3,
-   "log": []
+   "par": 4,
+   "maxLoops": 6,
+   "coreHp": 127,
+   "ok": true,
+   "loops": 4,
+   "ticks": 482,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 3,
+   "damage": [
+    29,
+    58,
+    106,
+    127
+   ]
   },
   {
    "id": 17,
-   "name": "Assembly Line",
+   "name": "Overtime",
    "sector": 3,
-   "maxLoops": 4,
-   "par": 3,
-   "loopsLv1": 3,
-   "ticksLv1": 434,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 3,
-   "log": []
+   "par": 4,
+   "maxLoops": 6,
+   "coreHp": 108,
+   "ok": true,
+   "loops": 4,
+   "ticks": 520,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 3,
+   "damage": [
+    0,
+    36,
+    82,
+    108
+   ]
   },
   {
    "id": 18,
    "name": "Foundry Heart",
    "sector": 3,
-   "maxLoops": 4,
-   "par": 3,
-   "loopsLv1": 3,
-   "ticksLv1": 440,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 3,
-   "log": []
+   "par": 5,
+   "maxLoops": 7,
+   "coreHp": 154,
+   "ok": true,
+   "loops": 5,
+   "ticks": 590,
+   "log": [
+    "L1 down@494",
+    "L2 down@399"
+   ],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 3,
+   "damage": [
+    0,
+    5,
+    53,
+    116,
+    154
+   ]
   },
   {
    "id": 19,
-   "name": "Phase Bridge",
+   "name": "Sweeper",
    "sector": 4,
-   "maxLoops": 3,
-   "par": 2,
-   "loopsLv1": 2,
-   "ticksLv1": 317,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 2,
-   "log": []
+   "par": 3,
+   "maxLoops": 5,
+   "coreHp": 122,
+   "ok": true,
+   "loops": 3,
+   "ticks": 519,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 2,
+   "damage": [
+    38,
+    93,
+    122
+   ]
   },
   {
    "id": 20,
-   "name": "Borrowed Time",
+   "name": "Twin Beams",
    "sector": 4,
-   "maxLoops": 3,
-   "par": 2,
-   "loopsLv1": 2,
-   "ticksLv1": 601,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 2,
-   "log": []
+   "par": 4,
+   "maxLoops": 6,
+   "coreHp": 133,
+   "ok": true,
+   "loops": 4,
+   "ticks": 537,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 3,
+   "damage": [
+    0,
+    53,
+    102,
+    133
+   ]
   },
   {
    "id": 21,
    "name": "Omega Gate",
    "sector": 4,
-   "maxLoops": 3,
-   "par": 2,
-   "loopsLv1": 2,
-   "ticksLv1": 412,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 2,
-   "log": []
+   "par": 4,
+   "maxLoops": 6,
+   "coreHp": 63,
+   "ok": true,
+   "loops": 4,
+   "ticks": 532,
+   "log": [
+    "L1 down@354"
+   ],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 2,
+   "damage": [
+    0,
+    0,
+    35,
+    63
+   ]
   },
   {
    "id": 22,
    "name": "Parallax",
    "sector": 4,
-   "maxLoops": 5,
-   "par": 4,
-   "loopsLv1": 4,
-   "ticksLv1": 322,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 4,
-   "log": []
+   "par": 5,
+   "maxLoops": 7,
+   "coreHp": 201,
+   "ok": true,
+   "loops": 5,
+   "ticks": 559,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 3,
+   "damage": [
+    11,
+    60,
+    111,
+    168,
+    201
+   ]
   },
   {
    "id": 23,
    "name": "Quorum",
    "sector": 4,
-   "maxLoops": 6,
    "par": 5,
-   "loopsLv1": 5,
-   "ticksLv1": 257,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 5,
-   "log": []
+   "maxLoops": 7,
+   "coreHp": 111,
+   "ok": true,
+   "loops": 5,
+   "ticks": 570,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 3,
+   "damage": [
+    0,
+    22,
+    45,
+    87,
+    111
+   ]
   },
   {
    "id": 24,
    "name": "Omega Core",
    "sector": 4,
-   "maxLoops": 5,
-   "par": 4,
-   "loopsLv1": 4,
-   "ticksLv1": 563,
-   "okLv1": true,
-   "okLv4": true,
-   "loopsLv4": 4,
-   "log": []
+   "par": 6,
+   "maxLoops": 8,
+   "coreHp": 181,
+   "ok": true,
+   "loops": 6,
+   "ticks": 519,
+   "log": [],
+   "shortOk": false,
+   "maxedOk": true,
+   "maxedLoops": 4,
+   "damage": [
+    0,
+    41,
+    81,
+    140,
+    179,
+    181
+   ]
   }
  ],
  "daily": [
   {
    "seed": 20261212,
-   "stages": [
-    "L",
-    "DB",
-    "LDB"
+   "hp": [
+    102,
+    71,
+    81
+   ],
+   "par": [
+    3,
+    4,
+    5
    ],
    "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    417,
-    354,
-    351
+    3,
+    4,
+    5
    ],
    "ok": true
   },
   {
    "seed": 20261213,
-   "stages": [
-    "L",
-    "BT",
-    "LDB"
+   "hp": [
+    112,
+    78,
+    162
+   ],
+   "par": [
+    3,
+    4,
+    5
    ],
    "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    373,
-    413,
-    320
+    3,
+    4,
+    5
    ],
    "ok": true
   },
   {
    "seed": 20261214,
-   "stages": [
-    "D",
-    "LD",
-    "LDB"
+   "hp": [
+    112,
+    44,
+    114
+   ],
+   "par": [
+    3,
+    4,
+    5
    ],
    "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    391,
-    330,
-    366
+    3,
+    4,
+    5
    ],
    "ok": true
   },
   {
    "seed": 20261215,
-   "stages": [
-    "B",
-    "LB",
-    "LDT"
+   "hp": [
+    105,
+    74,
+    136
+   ],
+   "par": [
+    3,
+    4,
+    5
    ],
    "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    396,
-    341,
-    382
+    3,
+    4,
+    5
    ],
    "ok": true
   },
   {
    "seed": 20261216,
-   "stages": [
-    "L",
-    "LB",
-    "LDB"
+   "hp": [
+    97,
+    158,
+    132
+   ],
+   "par": [
+    3,
+    4,
+    5
    ],
    "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    346,
-    319,
-    389
+    3,
+    4,
+    5
    ],
    "ok": true
   },
   {
    "seed": 20261217,
-   "stages": [
-    "T",
-    "DB",
-    "LDB"
+   "hp": [
+    70,
+    76,
+    124
+   ],
+   "par": [
+    3,
+    4,
+    5
    ],
    "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    383,
-    407,
-    433
+    3,
+    4,
+    5
    ],
    "ok": true
   },
   {
    "seed": 20261218,
-   "stages": [
-    "D",
-    "LD",
-    "LDT"
+   "hp": [
+    97,
+    55,
+    40
+   ],
+   "par": [
+    3,
+    4,
+    5
    ],
    "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    239,
-    423,
-    387
+    3,
+    4,
+    5
    ],
    "ok": true
   },
   {
    "seed": 20261219,
-   "stages": [
-    "L",
-    "LB",
-    "DBT"
+   "hp": [
+    99,
+    103,
+    50
+   ],
+   "par": [
+    3,
+    4,
+    5
    ],
    "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    361,
-    417,
-    396
+    3,
+    4,
+    5
    ],
    "ok": true
   },
   {
    "seed": 20261220,
-   "stages": [
-    "T",
-    "DT",
-    "LDT"
+   "hp": [
+    93,
+    122,
+    82
+   ],
+   "par": [
+    3,
+    4,
+    5
    ],
    "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    300,
-    394,
-    424
+    3,
+    4,
+    5
    ],
    "ok": true
   },
   {
    "seed": 20261221,
-   "stages": [
-    "D",
-    "LB",
-    "LDB"
+   "hp": [
+    106,
+    105,
+    87
+   ],
+   "par": [
+    3,
+    4,
+    5
    ],
    "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    304,
-    351,
-    370
+    3,
+    4,
+    4
    ],
    "ok": true
   },
   {
    "seed": 20261222,
-   "stages": [
-    "D",
-    "DT",
-    "LDB"
+   "hp": [
+    98,
+    90,
+    104
+   ],
+   "par": [
+    3,
+    4,
+    5
    ],
    "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    428,
-    339,
-    390
+    3,
+    4,
+    5
    ],
    "ok": true
   },
   {
    "seed": 20261223,
-   "stages": [
-    "D",
-    "LB",
-    "DBT"
+   "hp": [
+    103,
+    73,
+    134
+   ],
+   "par": [
+    3,
+    4,
+    5
    ],
    "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    331,
-    430,
-    377
+    3,
+    4,
+    5
    ],
    "ok": true
   },
   {
    "seed": 20261224,
-   "stages": [
-    "B",
-    "DB",
-    "LDT"
+   "hp": [
+    103,
+    85,
+    124
+   ],
+   "par": [
+    3,
+    4,
+    5
    ],
    "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    427,
-    289,
-    368
+    3,
+    4,
+    5
    ],
    "ok": true
   },
   {
    "seed": 20261225,
-   "stages": [
-    "L",
-    "DT",
-    "LDB"
+   "hp": [
+    98,
+    111,
+    52
+   ],
+   "par": [
+    3,
+    4,
+    5
    ],
    "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    419,
-    340,
-    326
-   ],
-   "ok": true
-  },
-  {
-   "seed": 20261226,
-   "stages": [
-    "L",
-    "LD",
-    "LDT"
-   ],
-   "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    285,
-    291,
-    360
-   ],
-   "ok": true
-  },
-  {
-   "seed": 20261227,
-   "stages": [
-    "L",
-    "DB",
-    "LDB"
-   ],
-   "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    263,
-    408,
-    433
-   ],
-   "ok": true
-  },
-  {
-   "seed": 20261228,
-   "stages": [
-    "D",
-    "LB",
-    "LBT"
-   ],
-   "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    305,
-    423,
-    383
-   ],
-   "ok": true
-  },
-  {
-   "seed": 20261229,
-   "stages": [
-    "L",
-    "LD",
-    "LBT"
-   ],
-   "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    394,
-    373,
-    313
-   ],
-   "ok": true
-  },
-  {
-   "seed": 20261230,
-   "stages": [
-    "D",
-    "DB",
-    "DBT"
-   ],
-   "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    399,
-    392,
-    411
-   ],
-   "ok": true
-  },
-  {
-   "seed": 20261231,
-   "stages": [
-    "D",
-    "LD",
-    "LBT"
-   ],
-   "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    256,
-    409,
-    382
-   ],
-   "ok": true
-  },
-  {
-   "seed": 20270101,
-   "stages": [
-    "D",
-    "DB",
-    "LDB"
-   ],
-   "loops": [
-    2,
-    2,
-    2
-   ],
-   "ticks": [
-    351,
-    237,
-    373
+    3,
+    4,
+    5
    ],
    "ok": true
   }
@@ -718,36 +782,36 @@
  "determinism": [
   {
    "id": 1,
-   "ticks": 394,
+   "ticks": 1077,
    "phase60": "clear",
    "rates": {
     "30Hz": {
-     "frames": 198,
+     "frames": 539,
      "identical": true,
      "phase": "clear"
     },
     "60Hz": {
-     "frames": 395,
+     "frames": 1077,
      "identical": true,
      "phase": "clear"
     },
     "144Hz": {
-     "frames": 948,
+     "frames": 2585,
      "identical": true,
      "phase": "clear"
     },
     "165Hz": {
-     "frames": 1087,
+     "frames": 2962,
      "identical": true,
      "phase": "clear"
     },
     "240Hz": {
-     "frames": 1580,
+     "frames": 4308,
      "identical": true,
      "phase": "clear"
     },
     "jitter 50-200Hz": {
-     "frames": 671,
+     "frames": 1814,
      "identical": true,
      "phase": "clear"
     }
@@ -755,36 +819,36 @@
   },
   {
    "id": 6,
-   "ticks": 699,
+   "ticks": 2283,
    "phase60": "clear",
    "rates": {
     "30Hz": {
-     "frames": 351,
+     "frames": 1142,
      "identical": true,
      "phase": "clear"
     },
     "60Hz": {
-     "frames": 702,
+     "frames": 2283,
      "identical": true,
      "phase": "clear"
     },
     "144Hz": {
-     "frames": 1685,
+     "frames": 5480,
      "identical": true,
      "phase": "clear"
     },
     "165Hz": {
-     "frames": 1931,
+     "frames": 6279,
      "identical": true,
      "phase": "clear"
     },
     "240Hz": {
-     "frames": 2808,
+     "frames": 9132,
      "identical": true,
      "phase": "clear"
     },
     "jitter 50-200Hz": {
-     "frames": 1168,
+     "frames": 3807,
      "identical": true,
      "phase": "clear"
     }
@@ -792,36 +856,36 @@
   },
   {
    "id": 9,
-   "ticks": 846,
+   "ticks": 2375,
    "phase60": "clear",
    "rates": {
     "30Hz": {
-     "frames": 424,
+     "frames": 1188,
      "identical": true,
      "phase": "clear"
     },
     "60Hz": {
-     "frames": 848,
+     "frames": 2375,
      "identical": true,
      "phase": "clear"
     },
     "144Hz": {
-     "frames": 2036,
+     "frames": 5700,
      "identical": true,
      "phase": "clear"
     },
     "165Hz": {
-     "frames": 2332,
+     "frames": 6532,
      "identical": true,
      "phase": "clear"
     },
     "240Hz": {
-     "frames": 3392,
+     "frames": 9500,
      "identical": true,
      "phase": "clear"
     },
     "jitter 50-200Hz": {
-     "frames": 1411,
+     "frames": 3925,
      "identical": true,
      "phase": "clear"
     }
@@ -829,36 +893,36 @@
   },
   {
    "id": 12,
-   "ticks": 895,
+   "ticks": 2159,
    "phase60": "clear",
    "rates": {
     "30Hz": {
-     "frames": 449,
+     "frames": 1080,
      "identical": true,
      "phase": "clear"
     },
     "60Hz": {
-     "frames": 898,
+     "frames": 2159,
      "identical": true,
      "phase": "clear"
     },
     "144Hz": {
-     "frames": 2156,
+     "frames": 5182,
      "identical": true,
      "phase": "clear"
     },
     "165Hz": {
-     "frames": 2470,
+     "frames": 5938,
      "identical": true,
      "phase": "clear"
     },
     "240Hz": {
-     "frames": 3592,
+     "frames": 8636,
      "identical": true,
      "phase": "clear"
     },
     "jitter 50-200Hz": {
-     "frames": 1541,
+     "frames": 3693,
      "identical": true,
      "phase": "clear"
     }
@@ -866,36 +930,36 @@
   },
   {
    "id": 16,
-   "ticks": 775,
+   "ticks": 2282,
    "phase60": "clear",
    "rates": {
     "30Hz": {
-     "frames": 389,
+     "frames": 1141,
      "identical": true,
      "phase": "clear"
     },
     "60Hz": {
-     "frames": 777,
+     "frames": 2282,
      "identical": true,
      "phase": "clear"
     },
     "144Hz": {
-     "frames": 1865,
+     "frames": 5477,
      "identical": true,
      "phase": "clear"
     },
     "165Hz": {
-     "frames": 2137,
+     "frames": 6276,
      "identical": true,
      "phase": "clear"
     },
     "240Hz": {
-     "frames": 3108,
+     "frames": 9128,
      "identical": true,
      "phase": "clear"
     },
     "jitter 50-200Hz": {
-     "frames": 1282,
+     "frames": 3819,
      "identical": true,
      "phase": "clear"
     }
@@ -903,110 +967,73 @@
   },
   {
    "id": 18,
-   "ticks": 597,
+   "ticks": 2683,
    "phase60": "clear",
    "rates": {
     "30Hz": {
-     "frames": 300,
+     "frames": 1342,
      "identical": true,
      "phase": "clear"
     },
     "60Hz": {
-     "frames": 599,
+     "frames": 2683,
      "identical": true,
      "phase": "clear"
     },
     "144Hz": {
-     "frames": 1438,
+     "frames": 6440,
      "identical": true,
      "phase": "clear"
     },
     "165Hz": {
-     "frames": 1648,
+     "frames": 7379,
      "identical": true,
      "phase": "clear"
     },
     "240Hz": {
-     "frames": 2396,
+     "frames": 10732,
      "identical": true,
      "phase": "clear"
     },
     "jitter 50-200Hz": {
-     "frames": 980,
+     "frames": 4406,
      "identical": true,
      "phase": "clear"
     }
    }
   },
   {
-   "id": 20,
-   "ticks": 650,
+   "id": 21,
+   "ticks": 2086,
    "phase60": "clear",
    "rates": {
     "30Hz": {
-     "frames": 326,
+     "frames": 1043,
      "identical": true,
      "phase": "clear"
     },
     "60Hz": {
-     "frames": 651,
+     "frames": 2086,
      "identical": true,
      "phase": "clear"
     },
     "144Hz": {
-     "frames": 1563,
+     "frames": 5007,
      "identical": true,
      "phase": "clear"
     },
     "165Hz": {
-     "frames": 1791,
+     "frames": 5737,
      "identical": true,
      "phase": "clear"
     },
     "240Hz": {
-     "frames": 2604,
+     "frames": 8344,
      "identical": true,
      "phase": "clear"
     },
     "jitter 50-200Hz": {
-     "frames": 1111,
-     "identical": true,
-     "phase": "clear"
-    }
-   }
-  },
-  {
-   "id": 23,
-   "ticks": 776,
-   "phase60": "clear",
-   "rates": {
-    "30Hz": {
-     "frames": 390,
-     "identical": true,
-     "phase": "clear"
-    },
-    "60Hz": {
-     "frames": 780,
-     "identical": true,
-     "phase": "clear"
-    },
-    "144Hz": {
-     "frames": 1872,
-     "identical": true,
-     "phase": "clear"
-    },
-    "165Hz": {
-     "frames": 2145,
-     "identical": true,
-     "phase": "clear"
-    },
-    "240Hz": {
-     "frames": 3120,
-     "identical": true,
-     "phase": "clear"
-    },
-    "jitter 50-200Hz": {
-     "frames": 1297,
+     "frames": 3479,
      "identical": true,
      "phase": "clear"
     }
@@ -1014,36 +1041,36 @@
   },
   {
    "id": 24,
-   "ticks": 997,
+   "ticks": 3519,
    "phase60": "clear",
    "rates": {
     "30Hz": {
-     "frames": 500,
+     "frames": 1760,
      "identical": true,
      "phase": "clear"
     },
     "60Hz": {
-     "frames": 1000,
+     "frames": 3519,
      "identical": true,
      "phase": "clear"
     },
     "144Hz": {
-     "frames": 2400,
+     "frames": 8446,
      "identical": true,
      "phase": "clear"
     },
     "165Hz": {
-     "frames": 2750,
+     "frames": 9678,
      "identical": true,
      "phase": "clear"
     },
     "240Hz": {
-     "frames": 4000,
+     "frames": 14076,
      "identical": true,
      "phase": "clear"
     },
     "jitter 50-200Hz": {
-     "frames": 1694,
+     "frames": 5905,
      "identical": true,
      "phase": "clear"
     }
@@ -1054,92 +1081,102 @@
   {
    "id": 1,
    "samples": 162,
-   "ticksCompared": 470,
+   "ticksCompared": 162,
    "identicalAcrossRates": true,
    "matchesRecording": true
   },
   {
    "id": 7,
-   "samples": 87,
-   "ticksCompared": 470,
+   "samples": 117,
+   "ticksCompared": 117,
    "identicalAcrossRates": true,
    "matchesRecording": true
   },
   {
    "id": 13,
    "samples": 162,
-   "ticksCompared": 470,
+   "ticksCompared": 162,
    "identicalAcrossRates": true,
    "matchesRecording": true
   }
  ],
  "mechanics": [
   {
-   "name": "pad holds door only while occupied",
+   "name": "auto-fire hits the core in range",
    "pass": true,
-   "detail": "open on pad=true, after leaving=false"
+   "detail": "core 40.0/50"
   },
   {
-   "name": "echo replays tick-exact and holds its final position",
+   "name": "no fire beyond range 400",
    "pass": true,
-   "detail": "samples=129, door open at t=400: true"
+   "detail": "dist 832px"
   },
   {
-   "name": "prism shield (echo, tail after early rewind) blocks laser",
+   "name": "walls block shots",
    "pass": true,
-   "detail": "beam end x=140.0 blocked=true tail=112"
+   "detail": "core 50"
   },
   {
-   "name": "laser unblocked without echo",
+   "name": "pylon makes the core immune, then drops",
    "pass": true,
-   "detail": "beam end x=1216.0"
+   "detail": "shielded=true after=41.0"
   },
   {
-   "name": "EMP stuns drone in radius for 210 ticks",
+   "name": "guard shield blocks the front, not the back",
    "pass": true,
-   "detail": "stun=209, far drone stun=0"
+   "detail": "front hp 14/14 (1 blocks), back hp 13.0"
   },
   {
-   "name": "drone FOV detection ends the loop",
+   "name": "bolts hurt; dashing is invulnerable",
    "pass": true,
-   "detail": "result=dead cause=drone after 36 ticks"
+   "detail": "hit hp=2, dash hp=3"
   },
   {
-   "name": "sync terminals unlock after 1.0 s of simultaneous hold",
+   "name": "echo replays its path and fires alongside you",
    "pass": true,
-   "detail": "unlocked at tick 59"
+   "detail": "exact=true solo=20 crew=37"
   },
   {
-   "name": "phase bridge stays on for 4 s (240 ticks) after the switch is released",
+   "name": "echoes can go down",
    "pass": true,
-   "detail": "bridge off at tick 249"
+   "detail": "alive=false"
   },
   {
-   "name": "chrono relay extends loop to 660 ticks",
+   "name": "bomber closes in and explodes",
    "pass": true,
-   "detail": "loopLen=660"
+   "detail": "boom=true hp=2"
   },
   {
-   "name": "undo removes exactly the last echo",
+   "name": "factory spawns drones",
    "pass": true,
-   "detail": "2 -> 1"
+   "detail": "2 drones in 400 ticks"
   },
   {
-   "name": "last loop rewind -> out of loops; overclock keeps it as an echo (+1 loop)",
+   "name": "laser sentry beam sweeps into the player",
    "pass": true,
-   "detail": "phase=out, after overclock echoes/max/phase=4/5/ready"
+   "detail": "hp=2"
   },
   {
-   "name": "hit restarts only the current loop (echoes kept)",
+   "name": "downed loop joins the crew",
    "pass": true,
-   "detail": "phase=dead echoes 1->1"
+   "detail": "phase=down echoes=1"
   },
   {
-   "name": "a closing door never traps the live player",
+   "name": "10 s loop auto-rewinds into an echo",
    "pass": true,
-   "detail": "echo left the pad, player in doorway, door open=true"
+   "detail": "ticks=600"
+  },
+  {
+   "name": "out of loops -> overclock keeps the echo; undo removes one",
+   "pass": true,
+   "detail": "out=true oc=true echoes=1"
+  },
+  {
+   "name": "core is solid",
+   "pass": true,
+   "detail": "closest 59.0px (core r 44)"
   }
  ],
  "failures": 0,
- "ms": 35945
+ "ms": 5738
 }

@@ -1,23 +1,21 @@
 // Keyboard + floating touch joystick + latched one-shot actions. The simulation samples this
 // once per fixed tick (sample()), never per render frame, so input timing is tick-indexed.
-import type { GadgetId, InputFrame } from '../game/types';
+import type { InputFrame } from '../game/types';
 
-export type Action = 'gadget' | 'rewind' | 'undo' | 'pause' | 'swap' | 'start' | 'mute' | 'confirm' | 'hint';
+export type Action = 'dash' | 'rewind' | 'undo' | 'pause' | 'start' | 'mute' | 'confirm';
 
 const MOVE_KEYS: Record<string, [number, number]> = {
   KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
 };
 const ACTION_KEYS: Record<string, Action> = {
-  Space: 'gadget', KeyR: 'rewind', KeyE: 'rewind', KeyZ: 'undo', Backspace: 'undo', KeyP: 'pause', Escape: 'pause',
-  KeyQ: 'swap', Tab: 'swap', Enter: 'confirm', KeyM: 'mute', KeyH: 'hint',
+  Space: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash', KeyJ: 'dash', KeyR: 'rewind', KeyE: 'rewind', KeyZ: 'undo', Backspace: 'undo', KeyP: 'pause', Escape: 'pause',
+  Enter: 'confirm', KeyM: 'mute',
 };
-const SELECT_KEYS: Record<string, GadgetId> = { Digit1: 'dash', Digit2: 'shield', Digit3: 'emp', Digit4: 'lure' };
-const PREVENT = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'Backspace']);
+const PREVENT = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backspace']);
 
 export class InputManager {
   private held = new Set<string>();
   private latched = new Set<Action>();
-  private selectLatch: GadgetId | null = null;
   /** analog joystick vector (-1..1), set by touch */
   joy = { active: false, id: -1, ox: 0, oy: 0, x: 0, y: 0, vx: 0, vy: 0 };
   onAction: ((a: Action) => void) | null = null;
@@ -35,8 +33,6 @@ export class InputManager {
       if (e.repeat) return;
       const a = ACTION_KEYS[e.code];
       if (a) this.press(a);
-      const s = SELECT_KEYS[e.code];
-      if (s) this.selectLatch = s;
     }, { passive: false });
     target.addEventListener('keyup', (e) => { if (PREVENT.has(e.code)) e.preventDefault(); this.held.delete(e.code); });
     target.addEventListener('blur', () => { this.held.clear(); this.joyEnd(); });
@@ -48,7 +44,7 @@ export class InputManager {
   }
   /** Take a latched one-shot (UI-level actions such as rewind/undo/pause). */
   take(a: Action): boolean { if (this.latched.has(a)) { this.latched.delete(a); return true; } return false; }
-  clearLatches() { this.latched.clear(); this.selectLatch = null; }
+  clearLatches() { this.latched.clear(); }
 
   joyStart(id: number, x: number, y: number) { this.usedTouch = true; this.joy = { active: true, id, ox: x, oy: y, x, y, vx: 0, vy: 0 }; this.onAny?.(); }
   joyMove(id: number, x: number, y: number) {
@@ -71,17 +67,13 @@ export class InputManager {
     return [0, 0];
   }
 
-  /** One tick of input for the simulation (consumes the gadget/select latches). */
+  /** One tick of input for the simulation (consumes the dash latch). */
   sample(): InputFrame {
     const [mx, my] = this.moveVector();
-    const gadget = this.take('gadget');
-    const select = this.selectLatch; this.selectLatch = null;
-    return { mx, my, gadget, select };
+    return { mx, my, dash: this.take('dash') };
   }
-  select(g: GadgetId) { this.selectLatch = g; }
   hasMove() { const [x, y] = this.moveVector(); return Math.abs(x) + Math.abs(y) > 1e-4; }
-  peekGadget() { return this.latched.has('gadget'); }
-  takeSelect(): GadgetId | null { const s = this.selectLatch; this.selectLatch = null; return s; }
+  peekDash() { return this.latched.has('dash'); }
 }
 
 export const Input = new InputManager();

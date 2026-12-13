@@ -8,7 +8,7 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 const PORT = 4900 + Math.floor(Math.random() * 90);
 const srv = await serve('dist', PORT);
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-const KEY = 'echo_heist_save_v1';
+const KEY = 'echo_heist_save_v2';
 
 async function open(opts = {}) {
   const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1280, height: 720 }, hasTouch: !!opts.touch, isMobile: !!opts.mobile, locale: opts.locale || 'en-US', deviceScaleFactor: opts.dpr || 1 });
@@ -28,7 +28,7 @@ const S = (p) => p.evaluate(() => window.__eh.state());
 async function until(p, pred, max = 6000, step = 30) { for (let i = 0; i < max; i += step) { await F(p, step); if (await p.evaluate(pred)) return true; } return false; }
 
 const tests = {
-  async X1() { // all 24 campaign chambers clear through the real game loop + renderer, no errors
+  async X1() { // all 24 campaign vaults clear through the real game loop + renderer, no errors
     const p = await open();
     const bad = [];
     for (let id = 1; id <= 24; id++) {
@@ -82,9 +82,9 @@ const tests = {
     const x0 = s.x; await p.keyboard.down('KeyD'); await F(p, 30); await p.keyboard.up('KeyD');
     const s3 = await S(p);
     await p.ctx.close();
-    return [p.errs.length === 0 && s3.screen === 'play' && s3.loop >= 1 && (s3.phase === 'running' || s3.phase === 'ready' || s3.phase === 'dead') && (s3.x !== x0 || s3.phase !== 'running'), `state=${JSON.stringify(s3)} errors=${p.errs.slice(0, 3)}`];
+    return [p.errs.length === 0 && s3.screen === 'play' && s3.loop >= 1 && (s3.phase === 'running' || s3.phase === 'ready' || s3.phase === 'down') && (s3.x !== x0 || s3.phase !== 'running'), `state=${JSON.stringify(s3)} errors=${p.errs.slice(0, 3)}`];
   },
-  async X5() { // pause / title during rewind animation and during death fx
+  async X5() { // pause / title during rewind animation and during down fx
     const p = await open();
     await p.click('#bPlay'); await F(p, 3);
     await p.keyboard.down('KeyD'); await F(p, 30); await p.keyboard.up('KeyD');
@@ -113,7 +113,7 @@ const tests = {
     return [!out.includes('BAD') && p.errs.length === 0, out.join(' ') + ` errors=${p.errs.length}`];
   },
   async X7() { // corrupted / foreign save data must not brick the game
-    const cases = ['{not json', '"string"', '{"v":1,"cleared":null,"gadgets":5,"shards":"x"}', '[]', '{"v":99}'];
+    const cases = ['{not json', '"string"', '{"v":2,"cleared":null,"upgrades":5,"shards":"x"}', '{"v":2,"upgrades":{"power":99,"rate":-3}}', '[]', '{"v":99}'];
     const out = [];
     for (const raw of cases) {
       const p = await open({ rawSave: raw });
@@ -138,7 +138,7 @@ const tests = {
     await p.ctx.close();
     return [out.every(s => s.endsWith('ok')) && p.errs.length === 0, out.join(' ')];
   },
-  async X9() { // mobile touch flow: joystick + gadget + rewind + pause buttons
+  async X9() { // mobile touch flow: joystick + dash + rewind + pause buttons
     const p = await open({ viewport: { width: 844, height: 390 }, touch: true, mobile: true });
     await p.tap('#bPlay'); await F(p, 5);
     const s0 = await S(p);

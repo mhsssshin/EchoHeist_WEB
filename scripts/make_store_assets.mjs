@@ -1,7 +1,7 @@
 // Records the CrazyGames preview videos from the production build (dist/) into store_assets/:
 //   preview_landscape_1920x1080.mp4, preview_portrait_1080x1620.mp4
 // Covers come from scripts/make_covers.mjs (npm run covers); the videos open on those covers.
-// Gameplay is the real game in real time, driven by the verified chamber solutions (?test=1 autopilot hook).
+// Gameplay is the real game in real time, driven by the AutoPilot crew (?test=1 autopilot hook).
 // Long setup parts (earlier loops of a chamber) are fast-forwarded while the recorder is paused.
 // usage: npm run build && CHROME="<path to chrome>" node scripts/make_store_assets.mjs [landscape|portrait]
 import { serveDist, launch, openGame, injectTool, useIntro, startVideo, stopVideo, probeVideo, sleep } from './store_lib.mjs';
@@ -9,10 +9,10 @@ import { serveDist, launch, openGame, injectTool, useIntro, startVideo, stopVide
 const only = process.argv[2] || 'all';
 const TOOL = {
   canvas: '#cv', font: '"Chakra Petch", sans-serif', fontLoad: '700 64px "Chakra Petch"',
-  l1: 'ECHO HEIST', l2: '8-SECOND LOOP', c1: '#f2fbff', c2: '#3ee8ff', glow: '#22d3ee',
-  tagline: 'RECORD · REWIND · TEAM UP WITH YOURSELF', tagColor: '#ffb13b',
+  l1: 'ECHO HEIST', l2: 'CREW OF ONE', c1: '#f2fbff', c2: '#3ee8ff', glow: '#22d3ee',
+  tagline: 'FIGHT · REWIND · YOUR PAST SELVES FIGHT WITH YOU', tagColor: '#ffb13b',
 };
-const SAVE = `localStorage.setItem('echo_heist_save_v1', JSON.stringify({ v: 1, tutorialDone: true, muted: true }));`;
+const SAVE = `localStorage.setItem('echo_heist_save_v2', JSON.stringify({ v: 2, muted: true, cleared: { 1: { stars: 3, bestLoops: 2, bestTicks: 400 } } }));`;
 
 const { srv, port } = await serveDist();
 const browser = await launch();
@@ -41,41 +41,39 @@ async function video(W, H, name) {
   await injectTool(page, TOOL);
   await useIntro(page, W, H, W > H ? 'cover_landscape_1920x1080.png' : 'cover_portrait_800x1200.png');
 
-  // 1) Chamber 01: loop 1 stands on the pad, rewind, the echo holds the door for loop 2
-  await page.evaluate(() => window.__eh.start(1));
+  const loopAt = (loop, t) => async () => { const s = await S(page); return s.loop === loop && s.phase === 'running' && s.t >= t; };
+  // 1) Vault 01: alone for a moment, then loop 2 with the first echo breaks the core
+  await page.evaluate(() => { window.__eh.start(1); window.__eh.game.introT = 9; });
   await sleep(page, 150);
   await startVideo(page, W, H);
-  await page.evaluate(() => window.__eh.autopilot(true, 12));
-  await sleep(page, 1300);
-  await page.evaluate(() => window.__store.caption('RECORD 8 SECONDS · REWIND'));
-  await until(page, async () => (await S(page)).loop >= 1, 9000);
-  await page.evaluate(() => window.__store.caption('YOUR ECHO REPLAYS EVERY STEP'));
+  await page.evaluate(() => window.__eh.autopilot(true, 0));
+  await page.evaluate(() => window.__store.caption('10 SECONDS TO CRACK THE VAULT'));
+  await sleep(page, 2600);
+  await page.evaluate(() => window.__store.pause());
+  await ff(page, loopAt(2, 200));
+  await page.evaluate(() => window.__store.resume());
+  await page.evaluate(() => window.__store.caption('REWIND · YOUR LAST RUN FIGHTS BESIDE YOU'));
+  await until(page, () => resultUp(page), 8000);
+  await sleep(page, 900);
+
+  // 2) Vault 12: the crew splits up to break the shield pylons
+  await page.evaluate(() => window.__store.pause());
+  await page.evaluate(() => { window.__eh.autopilot(false); window.__eh.start(12); window.__eh.game.introT = 9; window.__eh.autopilot(true, 0); });
+  await ff(page, loopAt(4, 40), 6000);
+  await page.evaluate(() => window.__store.resume());
+  await page.evaluate(() => window.__store.caption('SPLIT UP · BREAK THE SHIELD PYLONS'));
+  await sleep(page, 3600);
+
+  // 3) Vault 24: six loops, one crew, Omega Core goes down
+  await page.evaluate(() => window.__store.pause());
+  await page.evaluate(() => { window.__eh.autopilot(false); window.__eh.start(24); window.__eh.game.introT = 9; window.__eh.autopilot(true, 0); });
+  await ff(page, loopAt(6, 120), 9000);
+  await page.evaluate(() => window.__store.resume());
+  await page.evaluate(() => window.__store.caption('ONE PLAYER · A WHOLE CREW'));
   await until(page, () => resultUp(page), 9000);
-  await sleep(page, 700);
-
-  // 2) Chamber 07: loop 1 (an echo raising a Prism Shield in the laser) fast-forwarded off camera
-  await page.evaluate(() => window.__store.pause());
-  await page.evaluate(() => { window.__eh.autopilot(false); window.__eh.start(7); window.__eh.autopilot(true, 0); });
-  await ff(page, async () => { const s = await S(page); return s.loop === 2 && s.phase === 'running'; });
-  await page.evaluate(() => window.__store.resume());
-  await page.evaluate(() => window.__store.caption('SHIELD ECHOES BLOCK THE LASERS'));
-  await until(page, () => resultUp(page), 5000);
-  await sleep(page, 400);
-
-  // 3) Chamber 12 cleared off camera, then the Master Replay with the whole crew
-  await page.evaluate(() => window.__store.pause());
-  await page.evaluate(() => { window.__eh.autopilot(false); window.__eh.start(12); window.__eh.autopilot(true, 0); });
-  await ff(page, () => resultUp(page), 6000);
-  await page.evaluate(() => window.__eh.autopilot(false));
-  await page.click('#rClaim1');
-  await sleep(page, 200);
-  await page.click('#rReplay');
-  await sleep(page, 120);
-  await page.evaluate(() => window.__store.resume());
-  await page.evaluate(() => window.__store.caption('PULL OFF THE PERFECT HEIST'));
-  await sleep(page, 3400);
-  await page.evaluate(() => window.__store.caption('24 CHAMBERS · DAILY VAULTS'));
-  await sleep(page, 1900);
+  await sleep(page, 600);
+  await page.evaluate(() => window.__store.caption('24 VAULTS · DAILY HEISTS'));
+  await sleep(page, 1800);
 
   const file = await stopVideo(page, name);
   console.log('  probe', JSON.stringify(await probeVideo(browser, file)));

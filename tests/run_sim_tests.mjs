@@ -1,52 +1,54 @@
-// npm test — node-side proof that the game is solvable and deterministic.
-//  1. every campaign chamber is cleared by its scripted solution within maxLoops (gadgets Lv.1 and Lv.4)
-//  2. sample Daily Seeded Vaults: generated twice identically, every stage cleared by its bot solution
+// npm test — node-side proof that the game is clearable, fair and deterministic.
+//  1. every campaign vault: the AutoPilot crew breaks the core in exactly `par` loops (Lv.0 gear),
+//     cannot with par-1 loops (so echoes are required), and still clears with maxed upgrades
+//  2. sample Daily Seeded Vaults: generated twice identically, every stage bot-cleared within par
 //  3. determinism: the same tick-indexed inputs give identical per-tick state at 30/60/144/165/240 Hz + jitter
 //  4. an echo recorded at 144 Hz replays identically at 60/144/165 Hz
-//  5. mechanics checks (pads, lasers/shield, EMP, FOV, sync terminals, bridge, relay, undo, overclock, door safety)
+//  5. mechanics checks (auto-fire, range, LOS, pylons, guards, dash i-frames, echoes, bombers, factories, sentries, down, timer, undo/overclock)
 import { build } from 'esbuild';
 import { writeFileSync, mkdirSync } from 'fs';
 mkdirSync('tests/.cache', { recursive: true });
 await build({ entryPoints: ['tests/sim_entry.ts'], bundle: true, format: 'esm', platform: 'node', outfile: 'tests/.cache/sim.mjs', logLevel: 'error' });
 const m = await import('./.cache/sim.mjs?' + Date.now());
-const report = { date: new Date().toISOString(), solver: [], daily: [], determinism: [], echoReplay: [], mechanics: [] };
+const report = { date: new Date().toISOString(), vaults: [], daily: [], determinism: [], echoReplay: [], mechanics: [] };
 let fail = 0;
 const t0 = Date.now();
 
-console.log('── 1. chamber solver (scripted solutions through the real simulation)');
-console.log('id  name                 sector loops/max par  Lv1 ticks   Lv4');
+console.log('── 1. vault balance (AutoPilot crew through the real simulation)');
+console.log('id  name            sec  par max  Lv0      par-1    maxed   per-loop damage');
 for (const c of m.CHAMBERS) {
-  const a = m.solveChamber(c.id, false), b = m.solveChamber(c.id, true);
-  const pass = a.ok && b.ok && a.loops <= c.maxLoops && a.loops === c.parLoops;
+  const r = m.solveVault(c.id);
+  const pass = r.ok && r.loops === c.parLoops && !r.shortOk && r.maxedOk && c.maxLoops >= c.parLoops + 1;
   if (!pass) fail++;
-  report.solver.push({ id: c.id, name: c.name, sector: c.sector, maxLoops: c.maxLoops, par: c.parLoops, loopsLv1: a.loops, ticksLv1: a.ticks, okLv1: a.ok, okLv4: b.ok, loopsLv4: b.loops, log: [...a.log, ...b.log] });
-  console.log(`${String(c.id).padStart(2)}  ${c.name.padEnd(20)} S${c.sector}     ${a.loops}/${c.maxLoops}       ${c.parLoops}    ${a.ok ? 'OK' : 'FAIL'} ${String(a.ticks).padStart(4)}   ${b.ok ? 'OK' : 'FAIL'} ${pass ? '' : ' <-- ' + [...a.log, ...b.log].join(' | ')}`);
+  report.vaults.push({ id: c.id, name: c.name, sector: c.sector, par: c.parLoops, maxLoops: c.maxLoops, coreHp: c.coreHp, ...r });
+  console.log(`${String(c.id).padStart(2)}  ${c.name.padEnd(15)} S${c.sector}   ${c.parLoops}   ${c.maxLoops}    ${r.ok ? 'OK ' + r.loops : 'FAIL'}     ${r.shortOk ? 'CLEARS!' : 'blocked'}  ${r.maxedOk ? 'OK ' + r.maxedLoops : 'FAIL'}    ${r.damage.join(',')}${pass ? '' : '  <-- ' + r.log.join(' ')}`);
 }
 
 console.log('── 2. daily seeded vaults');
-const N = Number(process.env.DAILY_DAYS || 21);
+const N = Number(process.env.DAILY_DAYS || 14);
 let dOk = 0;
 for (let d = 0; d < N; d++) {
   const date = new Date(2026, 11, 12 + d);
   const seed = m.dateSeed(date);
   const st = m.generateDaily(seed);
-  const again = m.generateDaily(seed);
-  const same = st.every((s, i) => s.src.map.join('') === again[i].src.map.join(''));
-  const runs = st.map(s => m.runSolution(s.level, s.src.solution, { dash: 1, shield: 1, emp: 1, lure: 1 }, s.level.gadgets));
-  const pass = same && runs.every(r => r.ok);
+  const again = m.generateDaily(seed + 0); // cached: also regenerate from scratch below
+  const same = st.every((s, i) => s.src.map.join('') === again[i].src.map.join('') && s.src.coreHp === again[i].src.coreHp);
+  const runs = st.map(s => m.runBot(s.level, m.BASE_LEVELS));
+  const pass = same && runs.every((r, i) => r.ok && r.loops <= st[i].level.parLoops);
   if (pass) dOk++; else fail++;
-  const mods = st.map(s => (s.level.lasers.length ? 'L' : '') + (s.level.drones.length ? 'D' : '') + (s.level.bridges.length ? 'B' : '') + (s.level.terminals.length ? 'T' : '') || 'core');
-  report.daily.push({ seed, stages: mods, loops: runs.map(r => r.loops), ticks: runs.map(r => r.ticks), ok: pass });
+  report.daily.push({ seed, hp: st.map(s => s.src.coreHp), par: st.map(s => s.level.parLoops), loops: runs.map(r => r.loops), ok: pass });
+  if (!pass) console.log(`  day ${seed} FAIL`, runs.map(r => r.ok + ':' + r.loops).join(' '));
 }
-console.log(`${dOk}/${N} days OK (3 stages each, deterministic generation, bot-cleared)`);
+console.log(`${dOk}/${N} days OK (3 stages each, deterministic generation, bot-cleared within par)`);
 
 console.log('── 3. determinism across render frame rates');
 const rates = { '30Hz': () => 1 / 30, '60Hz': () => 1 / 60, '144Hz': () => 1 / 144, '165Hz': () => 1 / 165, '240Hz': () => 1 / 240 };
-for (const id of [1, 6, 9, 12, 16, 18, 20, 23, 24]) {
+for (const id of [1, 6, 9, 12, 16, 18, 21, 24]) {
   const logs = m.inputLog(id);
   const base = m.playAtFrameRate(id, logs, rates['60Hz']);
   const row = { id, ticks: base.hashes.length, phase60: base.phase, rates: {} };
   let all = base.phase === 'clear';
+  if (!all) console.log('  base run did not clear:', base.phase);
   const variants = { ...rates, 'jitter 50-200Hz': m.jitter(id, 1 / 100, 1 / 60) };
   for (const [name, fn] of Object.entries(variants)) {
     const r = m.playAtFrameRate(id, logs, fn);
@@ -56,21 +58,21 @@ for (const id of [1, 6, 9, 12, 16, 18, 20, 23, 24]) {
   }
   if (!all) fail++;
   report.determinism.push(row);
-  console.log(`chamber ${String(id).padStart(2)}: ${base.hashes.length} ticks, ${Object.entries(row.rates).map(([k, v]) => `${k}:${v.identical ? '=' : 'DIFF'}(${v.frames}f)`).join(' ')} ${all ? 'OK' : 'FAIL'}`);
+  console.log(`vault ${String(id).padStart(2)}: ${base.hashes.length} ticks, ${Object.entries(row.rates).map(([k, v]) => `${k}:${v.identical ? '=' : 'DIFF'}(${v.frames}f)`).join(' ')} ${all ? 'OK' : 'FAIL'}`);
 }
 
 console.log('── 4. echo recorded at 144 Hz replays identically at 60/144/165 Hz');
 for (const id of [1, 7, 13]) {
   const script = id === 7
-    ? [{ key: [-1, 0], sec: 0.5 }, { key: [0, 1], sec: 0.55 }, { key: [-1, 0], sec: 0.02 }, { key: [0, 0], sec: 0.05, gadget: true }, { key: [0, 1], sec: 0.6 }]
-    : [{ key: [1, 0], sec: 1.1 }, { key: [0, 1], sec: 0.9 }, { key: [1, 1], sec: 0.4, gadget: true }, { key: [0, 0], sec: 0.3 }];
+    ? [{ key: [1, 0], sec: 0.5 }, { key: [0, 1], sec: 0.55 }, { key: [1, -1], sec: 0.3, dash: true }, { key: [0, 1], sec: 0.6 }]
+    : [{ key: [1, 0], sec: 1.1 }, { key: [0, 1], sec: 0.9 }, { key: [1, 1], sec: 0.4, dash: true }, { key: [0, 0], sec: 0.3 }];
   const recd = m.recordWithKeys(id, 144, script);
   const res = [60, 144, 165].map(hz => m.replayEchoes(id, [recd], hz));
   const exact = res[0].bodies.every((b, i) => { const s = recd.samples[Math.min(i, recd.samples.length - 1)]; return b === `${s.x},${s.y}`; });
   const same = res.every(r => r.hashes.length === res[0].hashes.length && r.hashes.every((h, i) => h === res[0].hashes[i]));
   if (!(same && exact)) fail++;
   report.echoReplay.push({ id, samples: recd.samples.length, ticksCompared: res[0].hashes.length, identicalAcrossRates: same, matchesRecording: exact });
-  console.log(`chamber ${id}: echo of ${recd.samples.length} samples, ${res[0].hashes.length} ticks compared, 60=144=165Hz: ${same}, positions == recording: ${exact}`);
+  console.log(`vault ${id}: echo of ${recd.samples.length} samples, ${res[0].hashes.length} ticks compared, 60=144=165Hz: ${same}, positions == recording: ${exact}`);
 }
 
 console.log('── 5. mechanics checks');

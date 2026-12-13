@@ -1,56 +1,64 @@
-# CrazyGames listing — Echo Heist: 8-Second Loop
+# CrazyGames listing — Echo Heist: Crew of One
 
 ## Title
-Echo Heist: 8-Second Loop
+Echo Heist: Crew of One
 
 ## Short description (≤ 160 chars)
-Record 8 seconds, rewind, and team up with your own echoes: hold doors, block lasers and stun drones to crack 24 vaults in this time-loop heist puzzle.
+10 seconds to crack the vault. Too weak alone? Rewind, and your past runs fight beside you. Build a crew of yourselves and break 24 vaults.
 
 ## Description
 Every heist takes a crew. In **Echo Heist**, the crew is you.
 
-Each run lasts just **8 seconds**. When time runs out, or when you press Rewind, that loop is saved as an **Echo**, a ghost of yourself that replays every step exactly. Then you go again, side by side with your past selves. One echo stands on a pressure pad to hold the blast door open. Another raises a Prism Shield in front of a laser so you can slip past. A third fires an EMP at the right moment to freeze a patrol drone. Line up the timing, grab the Data Vault and reach the exit.
+You have **10 seconds** to break the vault core, and you can't do it alone. When the loop ends, or when you press
+**Rewind**, your run becomes an **echo**: a copy of yourself that walks your exact path and keeps shooting. Next loop
+you fight beside it. Then beside two of them. Then five. Loop by loop your crew grows until the core cracks.
 
-- **Time-loop co-op with yourself:** up to five colour-coded echoes, each replaying its loop to the exact frame.
-- **Six security systems:** pressure pads and blast doors, laser emitters, patrol drones with vision cones, two-key Sync Terminals, Phase Bridges and Chrono Relays (+3 seconds).
-- **Four gadgets:** Phase Dash, Prism Shield (blocks lasers), EMP Pulse (stuns drones) and Holo-Lure (distracts them). Unlock and upgrade them in the Gadget Lab with Cipher Shards.
-- **24 handcrafted chambers** in four sectors: Glass Corridor, Prism Grid, Drone Foundry and Omega Core. Clear each with as few loops as possible for three stars.
-- **Daily Seeded Vault:** a fresh three-stage vault every day, the same for every player, with a streak reward.
-- **Learn by playing:** Chamber 01 guides you one step at a time, and every new security system gets a one-line tip the first time you meet it. Dotted lines show where each echo is about to walk.
-- **No frustration:** getting caught only restarts the current loop (your echoes stay), Undo removes your last echo, and a bottom timeline shows exactly when each echo acts.
-- **Master Replay:** after a clear, watch the whole crew pull off the heist together.
+- **Co-op with your past selves:** every loop adds one more echo to the fight, each colour-coded and numbered.
+- **Easy to pick up:** move, dash, and your gun fires automatically at the nearest target. Dashing makes you briefly invulnerable.
+- **Plan your crew:** send one loop to break a shield pylon, the next to flank a guard, and the last straight at the core. Enemies shoot at your echoes too, so later loops protect earlier ones.
+- **Security that needs teamwork:** turrets, drone swarms, shield pylons (the core is immune while one stands), shielded guards that must be hit from behind, drone factories, bombers, sweeping laser sentries and cores that fire back.
+- **24 vaults** in four sectors (Glass Corridor, Prism Grid, Drone Foundry, Omega Core). Crack each in as few loops as possible for three stars.
+- **Upgrades:** spend Cipher Shards on Power, Rapid Fire, Armor and Quick Dash.
+- **Daily Vault:** a fresh three-stage heist every day, the same for every player, with a streak reward.
+- **No dead ends:** going down still adds your run to the crew, Undo removes your last echo, and a timeline shows how much of the core each loop took off.
+- **Crew Replay:** after a clear, watch the whole crew pull off the heist together.
 
-No violence: getting spotted or touching a laser simply rewinds the loop.
+Your targets are security robots, turrets and a vault core. There are no human enemies and no blood.
 
 ## Controls
 **Keyboard and mouse**
 - Move: W A S D or arrow keys
-- Use gadget: Space or left click
-- Switch gadget: Q or Tab (or 1–4)
-- Rewind (save this loop as an echo): R or E
+- Dash: Space, Shift or left click
+- Shooting: automatic
+- Rewind (end this loop, it joins the crew): R or E
 - Undo last echo: Z or Backspace
-- Hint: H (between loops)
 - Pause: P or Esc
 - Mute: M
 
 **Touch**
 - Move: floating joystick on the left half of the screen
-- Gadget: large button bottom right
+- Dash: large button bottom right
 - Rewind, Undo, Mute and Pause: buttons along the top bar
 
 ## Tags (suggested)
-Puzzle, Time Loop, Stealth, Heist, Logic, Strategy, Singleplayer, Mobile, Daily Challenge, Brain
+Action, Shooter, Time Loop, Arena, Strategy, Heist, Singleplayer, Mobile, Daily Challenge, Robots
 
 ## Category
-Puzzle (secondary: Strategy)
+Action (secondary: Strategy)
 
 ## Orientation / devices
-Desktop and mobile. Landscape 16:9 layout (letterboxed on any screen); portrait phones get a "rotate your device" hint but the game still plays.
+Desktop and mobile. Landscape 16:9 layout (letterboxed on any screen). Portrait phones get a "rotate your device" hint, but the game still plays.
 
 ## Submission settings to choose
-- Progress save: **Yes, using the Data module from the CrazyGames SDK** (enable the Data module for this game in the developer portal). The game saves cleared chambers and stars, Cipher Shards, unlocked and upgraded gadgets, Daily Vault progress and streak, and mute/language settings under the key `echo_heist_save_v1` via `SDK.data` (localStorage fallback when the SDK is not available).
+- Progress save: **Yes, using the Data module from the CrazyGames SDK** (enable the Data module for this game in the developer portal).
+  - The game saves cleared vaults and stars, Cipher Shards, upgrades, Daily Vault progress and streak, and mute/language settings.
+  - The key is `echo_heist_save_v2`, via `SDK.data` (localStorage fallback when the SDK is not available).
+  - A v1 save is migrated once: Shards carry over, plus 10 per old clear.
 - Uses the CrazyGames SDK v3 (HTML5): yes (`loadingStart/Stop`, `gameplayStart/Stop`, `happytime`, `requestAd`, `data`, settings mute listener, `systemInfo.locale`).
-- Ads: midgame (on NEXT CHAMBER, every 2–3 chambers) + rewarded (Echo Hint, +1 Overclock Loop, 2× Shards on sector / Daily Vault clear), through the SDK only. Every rewarded offer has an equal-size non-ad option (Shards, RESTART, CLAIM 1×).
+- Ads, through the SDK only:
+  - Midgame: on NEXT VAULT, every 2–3 vaults.
+  - Rewarded: +1 Overclock Loop, and 2× Shards on a sector or Daily Vault clear.
+  - Every rewarded offer has an equal-size non-ad option (Shards, RETRY LOOP, CLAIM 1×).
 - In-game purchases: none.
 - Multiplayer / chat: none.
 - Languages: English (default), Korean (auto-selected from the CrazyGames locale).
@@ -62,15 +70,17 @@ Desktop and mobile. Landscape 16:9 layout (letterboxed on any screen); portrait 
 | cover_portrait_800x1200.png | 800×1200 (2:3) | Portrait cover (required) |
 | cover_square_800x800.png | 800×800 (1:1) | Square cover (required) |
 
-The covers show only the game title over a real in-game scene drawn by the game's own renderer: no "Play" text, borders, store icons or logos.
+The covers show only the game title over a real in-game moment drawn by the game's own renderer: the crew's final loop
+in vault 22. There is no "Play" text, border, store icon or logo.
 
 ## Preview videos (in this folder)
 | File | Size | Content |
 |---|---|---|
-| preview_landscape_1920x1080.mp4 | 1920×1080, 21.1 s, 30 fps, H.264, no audio, 7.3 MB | Cover → Chamber 01: loop 1 stands on the pad, rewind, the echo holds the door while the player grabs the vault → Chamber 07: an echo's Prism Shield blocks the laser while the player runs the corridor → Chamber 12 Master Replay: four echoes clear the vault together → cover |
-| preview_portrait_1080x1620.mp4 | 1080×1620 (2:3), 20.9 s, 30 fps, H.264, no audio, 4.5 MB | Same scenes in a portrait card: title on top, the full gameplay view (HUD included, nothing cropped) in the middle, a caption per scene below |
+| preview_landscape_1920x1080.mp4 | 1920×1080, 24.0 s, 30 fps, H.264, no audio, 10.3 MB | Cover → vault 01 alone ("10 seconds to crack the vault") → loop 2 with the first echo breaks the core → vault 12: the crew splits up on the shield pylons → vault 24: six selves break Omega Core → cover |
+| preview_portrait_1080x1620.mp4 | 1080×1620 (2:3), 24.1 s, 30 fps, H.264, no audio, 5.8 MB | Same scenes in a portrait card: title on top, the full gameplay view (HUD included, nothing cropped) in the middle, a caption per scene below |
 
-All footage is real gameplay from the production build in real time, driven through each chamber's verified solution; setup loops are skipped while the recorder is paused. Regenerate with `npm run build && npm run store_assets` (covers: `npm run covers`).
+All footage is real gameplay from the production build in real time, driven by the AutoPilot crew. Setup loops are
+skipped while the recorder is paused. Regenerate with `npm run build && npm run store_assets` (covers: `npm run covers`).
 
 ## Upload file
-`release/echo-heist-web-v1.2.0.zip` (64.2 KB, 5 files, `index.html` at the zip root, relative asset paths). Build it again with `npm run release`.
+`release/echo-heist-web-v2.0.0.zip` (60.1 KB, 5 files, `index.html` at the zip root, relative asset paths). Rebuild it with `npm run release`.

@@ -1,29 +1,31 @@
-// Loop state machine: record -> rewind -> replay as Echo, undo, quick restart after a hit,
-// out-of-loops handling (PRD §2.1-2.2). Pure logic, no rendering, no clock.
+// Loop state machine: record -> rewind -> replay as Echo, undo, out-of-loops, overclock.
+// v2: every loop that ends (time up, going down, or an early rewind) becomes an echo, so even a
+// failed run adds firepower to the crew. Pure logic, no rendering, no clock.
 import { Sim } from './Simulation';
 import type { Level } from './level';
-import type { GadgetId, GadgetLevels, InputFrame, Recording } from './types';
+import type { InputFrame, Recording, UpgradeLevels } from './types';
 
-export type LoopPhase = 'ready' | 'running' | 'dead' | 'clear' | 'out';
+export type LoopPhase = 'ready' | 'running' | 'down' | 'clear' | 'out';
 
 export interface ClearInfo { loopsUsed: number; ticks: number; echoes: Recording[]; inputs: InputFrame[] }
 
 export class EchoRecorder {
   readonly lv: Level;
-  levels: GadgetLevels;
-  available: GadgetId[];
+  levels: UpgradeLevels;
   echoes: Recording[] = [];
   bonusLoops = 0; // +1 OVERCLOCK LOOP
   sim!: Sim;
   phase: LoopPhase = 'ready';
-  /** the loop that was just finished while out of loops (kept so Overclock can turn it into an echo) */
+  /** the loop just finished while out of loops (Overclock turns it into an echo) */
   pendingRec: Recording | null = null;
   clearInfo: ClearInfo | null = null;
-  deaths = 0;
+  /** core damage dealt by each finished loop (for the "crew damage" read-out) */
+  loopDamage: number[] = [];
+  lastLoopDamage = 0;
   rewinds = 0;
 
-  constructor(lv: Level, levels: GadgetLevels, available: GadgetId[]) {
-    this.lv = lv; this.levels = levels; this.available = available;
+  constructor(lv: Level, levels: UpgradeLevels) {
+    this.lv = lv; this.levels = levels;
     this.newLoop();
   }
 
@@ -33,58 +35,61 @@ export class EchoRecorder {
   get isLastLoop() { return this.loopIndex >= this.maxLoops; }
 
   newLoop() {
-    const keepGadget = this.sim?.equipped;
-    this.sim = new Sim(this.lv, this.echoes, this.levels, this.available);
-    if (keepGadget && this.available.includes(keepGadget)) this.sim.equipped = keepGadget;
+    this.sim = new Sim(this.lv, this.echoes, this.levels);
     this.phase = 'ready';
   }
 
-  /** Any key / touch arms the loop: the 8 s timer starts with the first input. */
+  /** Any move / dash arms the loop: the 10 s timer starts with the first input. */
   start() { if (this.phase === 'ready') this.phase = 'running'; }
 
   /** Advance one fixed tick. Returns the phase after the tick. */
   tick(inp: InputFrame): LoopPhase {
     if (this.phase === 'ready') {
-      if (Math.abs(inp.mx) + Math.abs(inp.my) > 1e-4 || inp.gadget) this.phase = 'running';
-      else { if (inp.select && this.available.includes(inp.select)) this.sim.equipped = inp.select; return this.phase; }
+      if (Math.abs(inp.mx) + Math.abs(inp.my) > 1e-4 || inp.dash) this.phase = 'running';
+      else return this.phase;
     }
     if (this.phase !== 'running') return this.phase;
     this.sim.step(inp);
-    if (this.sim.result === 'dead') { this.phase = 'dead'; this.deaths++; }
-    else if (this.sim.result === 'clear') {
+    if (this.sim.result === 'clear') {
       this.phase = 'clear';
       this.clearInfo = { loopsUsed: this.loopIndex, ticks: this.sim.t, echoes: this.echoes.slice(), inputs: this.sim.inputs.slice() };
-    } else if (this.sim.t >= this.sim.loopLen) this.rewind();
+    } else if (this.sim.result === 'down') this.phase = 'down';
+    else if (this.sim.t >= this.sim.loopLen) this.endLoop('time');
     return this.phase;
   }
 
-  /** Manual (R) or timed rewind. Returns false when nothing was recorded yet. */
-  rewind(): boolean {
-    if (this.phase !== 'running' || this.sim.t === 0) return false;
-    const rec = this.sim.toRecording();
+  /** Close the current loop: it becomes an echo (or waits for Overclock on the last loop). */
+  endLoop(end: Recording['end']): boolean {
+    if ((this.phase !== 'running' && this.phase !== 'down') || this.sim.t === 0) return false;
+    const rec = this.sim.toRecording(end, this.levels);
+    this.lastLoopDamage = this.sim.coreDmgThisLoop;
     this.rewinds++;
     if (this.isLastLoop) { this.pendingRec = rec; this.phase = 'out'; return true; }
+    this.loopDamage.push(this.lastLoopDamage);
     this.echoes.push(rec);
     this.newLoop();
     return true;
   }
+  /** R: end this loop early */
+  rewind(): boolean { return this.endLoop('rewind'); }
 
-  /** After a hit: restart only the current loop, echoes stay. */
-  restartLoop() { this.pendingRec = null; this.newLoop(); }
-
-  /** Z / Backspace: delete the last echo and re-record that loop. */
+  /** Z: delete the last echo and re-record that loop. */
   undo(): boolean {
+    this.pendingRec = null;
     if (!this.echoes.length) { this.newLoop(); return false; }
-    this.echoes.pop(); this.pendingRec = null; this.newLoop();
+    this.echoes.pop(); this.loopDamage.pop(); this.newLoop();
     return true;
   }
+
+  /** retry the current loop without adding an echo (out-of-loops menu) */
+  restartLoop() { this.pendingRec = null; this.newLoop(); }
 
   /** +1 OVERCLOCK LOOP: keep the loop just played as an echo and grant one more loop. */
   overclock() {
     this.bonusLoops++;
-    if (this.pendingRec) { this.echoes.push(this.pendingRec); this.pendingRec = null; }
+    if (this.pendingRec) { this.echoes.push(this.pendingRec); this.loopDamage.push(this.lastLoopDamage); this.pendingRec = null; }
     this.newLoop();
   }
 
-  restartChamber() { this.echoes = []; this.bonusLoops = 0; this.pendingRec = null; this.clearInfo = null; this.newLoop(); }
+  restartChamber() { this.echoes = []; this.loopDamage = []; this.bonusLoops = 0; this.pendingRec = null; this.clearInfo = null; this.newLoop(); }
 }
