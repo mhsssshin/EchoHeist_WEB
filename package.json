@@ -13,6 +13,7 @@
     "test:e2e": "node tests/e2e.mjs",
     "screens": "node tests/screens.mjs",
     "covers": "node scripts/make_covers.mjs",
+    "check:cover": "node scripts/check_cover_thumb.mjs",
     "release": "npm run build && node scripts/zip_release.mjs",
     "store_assets": "node scripts/make_store_assets.mjs"
   },

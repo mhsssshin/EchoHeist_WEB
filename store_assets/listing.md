@@ -73,6 +73,13 @@ Desktop and mobile. Landscape 16:9 layout (letterboxed on any screen). Portrait 
 The covers show only the game title over a real in-game moment drawn by the game's own renderer: the crew's final loop
 in vault 22. There is no "Play" text, border, store icon or logo.
 
+The square cover is composed for the ~250 px store thumbnail (2026-12-15): the title "ECHO HEIST" alone (no
+subtitle), the vault core bursting in the centre, and three large crew members (you with the dashed ring, two echoes
+with fading replay trails) firing into it, each with a dark outline and a light rim, over the vault-22 arena one
+exposure step brighter. `npm run check:cover` measures it at 250×250: title and every figure ≥ 7:1 contrast (now
+15.7–17.4:1, the v2.0 cover's figures were 1.1–1.3:1), the burst is the brightest region, mean luminance ×6 the v2.0
+cover. Before/after: `docs/screens/cover_square_250_before_after.png`.
+
 ## Preview videos (in this folder)
 | File | Size | Content |
 |---|---|---|
