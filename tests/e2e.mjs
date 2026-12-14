@@ -377,7 +377,8 @@ const tests = {
     const intro0 = await I();
     steps.push(await O());
     await holdFor(p, 'KeyD', 20); steps.push(await O());
-    await holdFor(p, 'KeyD', 80); await F(p, 160); steps.push(await O());
+    await holdFor(p, 'KeyD', 80); await F(p, 160); steps.push(await O()); // still "stay near the core" at 4.3 s
+    await F(p, 190); const hint = await O(); // REWIND hint from 7 s (REWIND_NUDGE_T)
     const introGone = (await I()) === null;
     await p.keyboard.press('KeyR'); await F(p, 60); steps.push(await O());
     await p.screenshot({ path: `${SHOTS}/v01_objective.png` });
@@ -387,9 +388,64 @@ const tests = {
     await p.evaluate(() => window.__eh.start(4)); await F(p, 2);
     const tip4 = (await I())?.tipHead;
     await p.ctx.close();
-    const want = ['MOVE WITH WASD / ARROWS — YOU SHOOT AUTOMATICALLY', 'STAY NEAR THE CORE — YOUR GUN DOES THE REST', 'NOT ENOUGH ALONE? PRESS REWIND [R]', 'YOUR ECHO REPEATS THE LAST RUN — NOW YOU ARE TWO'];
-    const ok = JSON.stringify(steps) === JSON.stringify(want) && intro0?.a === 1 && /FIRST CREW/.test(intro0.name) && introGone && /DRONE SWARM/.test(tip3) && tip4 === undefined;
-    return [ok, `steps=${steps.join(' | ')} intro=${intro0?.name}/${intro0?.tipHead} gone=${introGone} tip3=${tip3} tip4=${tip4}`];
+    const want = ['MOVE WITH WASD / ARROWS — YOU SHOOT AUTOMATICALLY', 'STAY NEAR THE CORE — YOUR GUN DOES THE REST', 'STAY NEAR THE CORE — YOUR GUN DOES THE REST', 'YOUR ECHO REPEATS THE LAST RUN — NOW YOU ARE TWO'];
+    const ok = JSON.stringify(steps) === JSON.stringify(want) && hint === 'NOT ENOUGH ALONE? PRESS REWIND [R]' && intro0?.a === 1 && /FIRST CREW/.test(intro0.name) && introGone && /DRONE SWARM/.test(tip3) && tip4 === undefined;
+    return [ok, `steps=${steps.join(' | ')} hint@7.5s=${hint} intro=${intro0?.name}/${intro0?.tipHead} gone=${introGone} tip3=${tip3} tip4=${tip4}`];
+  },
+  async E22() { // first minute as a newcomer (fresh save, no tutorial screen), following only what the screen shows
+    // Reaction delays are human-sized (0.6 s to start moving, 0.5 s to answer the REWIND pulse, 1.5 s on the result
+    // sheet). Path A presses REWIND when it pulses, path B ignores it and lets the 10 s loop run out, path C is a slow
+    // newcomer (1.5 s before moving, 1 s to answer the pulse). Obeying the REWIND hint must give the same 2-loop,
+    // 3-star clear as waiting (+50 shards), and the first echo must join within 10 s (IMPROVEMENTS P2).
+    // Budgets: moving < 2 s, own shots hit the core < 5 s, echo has joined < 15 s, vault 01 cleared with the reward
+    // shown and vault 02 being played < 60 s; no modal, ad or blocker before the result sheet.
+    const run = async (pressRewind, startDelay = 36, answerDelay = 30) => {
+      const p = await open();
+      await F(p, 30);
+      let f = 0; const T = () => f / 60; const step = async (n = 1) => { await F(p, n); f += n; };
+      const ev = {}; const mark = (k) => { if (ev[k] === undefined) ev[k] = +T().toFixed(2); };
+      const blockers = [];
+      await click(p, '#bPlay'); f += 2;
+      const core = await p.evaluate(() => ({ ...window.__eh.game.ctx.lv.core }));
+      await step(startDelay); // reads the intro card / objective
+      const keys = new Set();
+      const steer = async () => { // walk toward the core until about two body lengths from its rim, like the pill says
+        const s = await S(p); const dx = core.x - s.x, dy = core.y - s.y, d = Math.hypot(dx, dy);
+        const want = new Set(d > 150 ? [Math.abs(dx) > 30 ? (dx > 0 ? 'KeyD' : 'KeyA') : null, Math.abs(dy) > 30 ? (dy > 0 ? 'KeyS' : 'KeyW') : null].filter(Boolean) : []);
+        for (const k of keys) if (!want.has(k)) { await p.keyboard.up(k); keys.delete(k); }
+        for (const k of want) if (!keys.has(k)) { await p.keyboard.down(k); keys.add(k); }
+      };
+      let pulseAt = -1, lastCore = 1, pressed = false;
+      for (let i = 0; i < 60 * 40 && T() < 45; i += 3) {
+        const s = await S(p);
+        if (s.modal && s.modal !== 'result') blockers.push(`${s.modal}@${T().toFixed(1)}`);
+        if (s.modal === 'result') { mark('result'); break; }
+        if (s.phase === 'running') mark('moving');
+        if (s.core < lastCore - 1e-6 && s.loop === 1) mark('soloHits');
+        if (s.loop === 2 && s.echoes === 1) mark('echoJoined');
+        if (s.loop === 2 && s.core < lastCore - 1e-6) mark('crewHits');
+        lastCore = s.core;
+        const pulse = await p.evaluate(() => document.getElementById('bRewind').classList.contains('pulse'));
+        if (pulse) { mark('rewindPulse'); if (pulseAt < 0) pulseAt = f; }
+        if (pressRewind && !pressed && pulseAt >= 0 && f - pulseAt >= answerDelay) { for (const k of keys) await p.keyboard.up(k); keys.clear(); await p.keyboard.press('KeyR'); pressed = true; mark('pressedR'); }
+        await steer();
+        await step(3);
+      }
+      for (const k of keys) await p.keyboard.up(k);
+      await step(90); await p.waitForTimeout(1800); // looks at the result sheet: stars + shard count-up (wall-clock)
+      const sv = await saveOf(p);
+      const reward = await p.evaluate(() => ({ shards: document.getElementById('rShards')?.textContent || '', next: !!document.getElementById('rNext') }));
+      if (reward.next) { await p.click('#rNext'); f += 2; await step(10); }
+      const s2 = await S(p);
+      if (s2.screen === 'play' && s2.chamber === 2) mark('vault2');
+      const midgame = (await calls(p)).filter(c => /requestAd|midgame/i.test(c));
+      if (s2.screen === 'play' && s2.chamber === 2) await p.screenshot({ path: `${SHOTS}/first_minute_${pressRewind ? 'a' : 'b'}_vault02.png` });
+      await p.ctx.close();
+      const ok = ev.moving < 2.5 && ev.soloHits < 5 && ev.echoJoined < 15 && (!pressRewind || ev.echoJoined < 10) && sv?.shards === 50 && ev.crewHits !== undefined && ev.result < 60 && /\+\d+/.test(reward.shards) && reward.shards !== '+0' && sv?.shards > 0 && ev.vault2 < 60 && blockers.length === 0 && midgame.length === 0 && p.errs.length === 0;
+      return [ok, `${!pressRewind ? 'B(no R)' : startDelay > 36 ? 'C(slow)' : 'A(R on pulse)'} ${JSON.stringify(ev)} reward=${reward.shards} saved=${sv?.shards} blockers=${blockers.join(',') || 'none'} ads=${midgame.length} errors=${p.errs.length}`];
+    };
+    const a = await run(true), b = await run(false), c = await run(true, 90, 60);
+    return [a[0] && b[0] && c[0], `${a[1]} || ${b[1]} || ${c[1]}`];
   },
   async E20() { // real CrazyGames SDK v3 script in 'local' environment (localhost), if reachable
     let p;

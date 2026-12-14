@@ -295,7 +295,7 @@ class Game {
     if (rec.phase === 'clear' || this.fxClear) return null;
     if (camp && c.lv.id === 1 && rec.loopIndex === 1) {
       if (rec.phase === 'ready') return { text: t(Input.usedTouch ? 'tut1aT' : 'tut1a'), icon: 'move', col: '#00F5FF' };
-      if (sim.t < 240) return { text: t('tut1b'), icon: 'core', col: '#FFD166' };
+      if (sim.t < REWIND_NUDGE_T) return { text: t('tut1b'), icon: 'core', col: '#FFD166' };
       return { text: t('tut1c'), icon: 'rewind', col: '#00F5FF' };
     }
     if (camp && c.lv.id === 1 && rec.loopIndex === 2 && sim.t < 300) return { text: t('tut1d'), icon: 'echo', col: '#3B82F6' };
@@ -350,7 +350,7 @@ class Game {
     $('gCd').style.width = `${p.dashCd > 0 ? (1 - p.dashCd / p.dashCdMax) * 100 : 100}%`;
     $('bGadget').classList.toggle('cd', p.dashCd > 0);
     // vault 01: nudge toward REWIND once the first loop has done its damage
-    const nudge = c.kind === 'campaign' && c.lv.id === 1 && c.rec.loopIndex === 1 && c.rec.phase === 'running' && c.rec.sim.t >= 240;
+    const nudge = c.kind === 'campaign' && c.lv.id === 1 && c.rec.loopIndex === 1 && c.rec.phase === 'running' && c.rec.sim.t >= REWIND_NUDGE_T;
     $('bRewind').classList.toggle('pulse', nudge);
   }
   applyTexts() {
@@ -746,6 +746,11 @@ class Game {
 }
 
 /** "+0" -> "+n" ticker on result sheets */
+// Vault 01, loop 1: tick from which the REWIND hint shows and the button pulses. An echo vanishes when its recording
+// ends, so rewinding before ~5.5 s leaves an echo too short to break the core in loop 2 (3 loops, 2 stars): a newcomer
+// who obeys the hint at once must still get the 2-loop, 3-star clear. 7 s keeps a 1.5 s margin (e2e E22).
+const REWIND_NUDGE_T = 420;
+
 function countUp(id: string, n: number, delay: number) {
   const t0 = performance.now() + delay;
   const step = () => {
