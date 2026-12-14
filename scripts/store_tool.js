@@ -108,6 +108,7 @@
     if (!coverCv) { coverCv = document.createElement('canvas'); coverCv.width = W; coverCv.height = H; S.paintCover(coverCv.getContext('2d'), W, H, focus); }
     const small = document.createElement('canvas'); small.width = 96; small.height = Math.round(96 * H / W) || 96;
     const portrait = H > W * 1.2;
+    let layer = null;
     // WebCodecs H.264 + mp4-muxer (window.Mp4Muxer): constant 30 fps, proper duration, fast-start MP4
     const FPS = 30;
     const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: FPS }, fastStart: 'in-memory' });
@@ -128,9 +129,16 @@
         const sg = small.getContext('2d'); fit(sg, src, 0, 0, small.width, small.height, 'cover');
         ctx.imageSmoothingEnabled = true; ctx.drawImage(small, 0, 0, W, H);
         ctx.fillStyle = 'rgba(3,6,16,0.62)'; ctx.fillRect(0, 0, W, H);
-        logo(ctx, W / 2, H * 0.12, W * 0.12, true);
         const gh = W * src.height / src.width, gy = H * 0.5 - gh / 2 + H * 0.04;
-        ctx.save(); ctx.shadowColor = S.opt.glow; ctx.shadowBlur = 30; ctx.fillStyle = '#000'; ctx.fillRect(0, gy, W, gh); ctx.restore();
+        // logo + the glowing frame are static: painted once (blurred shadows every frame made the page lag and
+        // the recorder fill the gaps with duplicated frames)
+        if (!layer || layer.gh !== gh) {
+          layer = document.createElement('canvas'); layer.width = W; layer.height = H; layer.gh = gh;
+          const lg = layer.getContext('2d');
+          logo(lg, W / 2, H * 0.12, W * 0.12, true);
+          lg.save(); lg.shadowColor = S.opt.glow; lg.shadowBlur = 30; lg.fillStyle = '#000'; lg.fillRect(0, gy, W, gh); lg.restore();
+        }
+        ctx.drawImage(layer, 0, 0);
         ctx.drawImage(src, 0, gy, W, gh);
         ctx.fillStyle = S.opt.glow; ctx.fillRect(0, gy - 3, W, 3); ctx.fillRect(0, gy + gh, W, 3);
         drawCaption(ctx, W, H, gy + gh + (H - gy - gh) * 0.42, W * 0.055);
@@ -161,6 +169,9 @@
       const a = Math.min(1, age / 0.25);
       ctx.save(); ctx.globalAlpha = a;
       ctx.font = `800 ${size}px ${S.opt.font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      // long captions shrink to fit the frame instead of running off both edges (portrait)
+      const tw = ctx.measureText(c.text).width;
+      if (tw + size * 1.4 > W * 0.94) { size *= (W * 0.94) / (tw + size * 1.4); ctx.font = `800 ${size}px ${S.opt.font}`; }
       const w = Math.min(W * 0.94, ctx.measureText(c.text).width + size * 1.4);
       const x = W / 2 - w / 2 + (1 - a) * 30;
       ctx.fillStyle = 'rgba(4,8,20,0.82)';
