@@ -58,17 +58,23 @@ test hooks and unlock all vaults, `?manual=1` frames advanced by tests, `?adfast
 ```bash
 npm run build          # tsc --noEmit + vite build -> dist/ (relative paths, base './')
 npm run release        # build + scripts/zip_release.mjs -> release/echo-heist-web-v2.0.0.zip
+npm run release:single # build + scripts/single_html.mjs -> release/single_ready/index.html (one self-contained file)
 ```
 `zip_release.mjs` puts `index.html` at the zip root, rejects absolute asset paths and checks the CrazyGames limits
 (≤ 20 MB initial download, ≤ 1,500 files). It is pure Node (no `zip` CLI), so it runs on Windows too.
 The zip is committed: upload `release/echo-heist-web-v2.0.0.zip` as the HTML5 build on the CrazyGames developer portal.
+If a portal takes a single `index.html` instead of a zip, upload `release/single_ready/index.html` (also committed):
+the game script and stylesheet are inlined and the font is a base64 `data:` URI, so it needs no other file. Only the
+CrazyGames SDK `<script>` stays external, and the Chakra Petch OFL licence travels inside the file as a comment.
+`single_html.mjs` fails if anything else is still referenced by URL; e2e E23 boots that file alone and clears vault 01.
 
 ## Tests
 ```bash
 npm test               # node: 24-vault balance (par / par-1 / maxed), daily vaults, frame-rate determinism, echo replay, 15 mechanics
-npm run test:e2e       # headless Chromium vs dist/ (run `npm run build` first): 21 tests — onboarding, keyboard clear of vault 01,
+npm run test:e2e       # headless Chromium vs dist/ (run `npm run build` first): 23 tests — onboarding, keyboard clear of vault 01,
                        # going down, upgrades + v1 save migration, out-of-loops/overclock, ads/adblock fallbacks, 4 QA resolutions,
-                       # mobile joystick + dash, save, SDK call log, locale, mute, real SDK
+                       # mobile joystick + dash, save, SDK call log, locale, mute, real SDK,
+                       # the single-file bundle booting on its own
 node tests/e2e_extra.mjs  # 11 edge cases: all 24 vaults through the real game, daily stages, render cost, input spam,
                        # pause during rewind, resize, corrupt saves, overflow, mobile flow, tap after joystick, keyboard Enter
 node scripts/tune_vaults.mjs [ids] [--write]   # per-loop crew damage and suggested core HP

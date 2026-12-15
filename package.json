@@ -15,6 +15,7 @@
     "covers": "node scripts/make_covers.mjs",
     "check:cover": "node scripts/check_cover_thumb.mjs",
     "release": "npm run build && node scripts/zip_release.mjs",
+    "release:single": "npm run build && node scripts/single_html.mjs",
     "store_assets": "node scripts/make_store_assets.mjs"
   },
   "devDependencies": {

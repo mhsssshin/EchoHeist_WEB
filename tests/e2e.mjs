@@ -3,7 +3,8 @@
 // keyboard/mouse/touch events. Run a subset with ONLY=E2,E5. Results -> tests/e2e-report.json,
 // screenshots -> docs/screens/.
 import { chromium } from 'playwright';
-import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync } from 'fs';
+import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, rmSync, copyFileSync } from 'fs';
+import { execFileSync } from 'child_process';
 import { serve } from './serve.mjs';
 
 const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
@@ -446,6 +447,29 @@ const tests = {
     };
     const a = await run(true), b = await run(false), c = await run(true, 90, 60);
     return [a[0] && b[0] && c[0], `${a[1]} || ${b[1]} || ${c[1]}`];
+  },
+  async E23() { // single-file portal bundle: release/single_ready/index.html boots and plays on its own (no dist/ beside it)
+    execFileSync(process.execPath, ['scripts/single_html.mjs'], { stdio: 'pipe' });
+    const dir = 'tests/.cache/single'; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+    copyFileSync('release/single_ready/index.html', dir + '/index.html');
+    const port = PORT + 300, s2 = await serve(dir, port);
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'en-US', deviceScaleFactor: 1 });
+    await ctx.route('https://sdk.crazygames.com/**', r => r.abort());
+    const p = await ctx.newPage(), errs = [], reqs = [];
+    p.on('pageerror', e => errs.push(e.message));
+    p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
+    p.on('request', r => reqs.push(r.url()));
+    try {
+      await p.goto(`http://localhost:${port}/index.html?test=1&manual=1&nosdk=1&adfast=1`);
+      await p.waitForFunction(() => window.__eh && window.__eh.game && window.__eh.game.engine, null, { timeout: 20000 });
+      const font = await p.evaluate(async () => { await document.fonts.ready; return document.fonts.check('700 20px "Chakra Petch"'); });
+      const ok1 = await autoClear(p, 1);
+      const st = await S(p);
+      const local = reqs.filter(u => !u.startsWith('data:') && !u.startsWith('https://sdk.crazygames.com/')).map(u => new URL(u).pathname);
+      const onlyHtml = local.every(u => u === '/index.html');
+      const kb = readFileSync(dir + '/index.html').length / 1024;
+      return [ok1 && st.modal === 'result' && font && onlyHtml && errs.length === 0, `size=${kb.toFixed(1)}KB font=${font} vault01Cleared=${ok1} modal=${st.modal} requests=${local.join(',')} errors=${errs.join('|')}`];
+    } finally { await ctx.close(); s2.close(); }
   },
   async E20() { // real CrazyGames SDK v3 script in 'local' environment (localhost), if reachable
     let p;
