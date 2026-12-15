@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 import { mkdirSync } from 'fs';
 import { serve } from './serve.mjs';
 const [id, frames, W = 1280, H = 720, name] = process.argv.slice(2);
-const OUT = '/workspace/echoheist/screens'; mkdirSync(OUT, { recursive: true });
+const OUT = process.env.SNAP_OUT || 'tests/.cache/snaps'; mkdirSync(OUT, { recursive: true });
 const port = 4600 + Math.floor(Math.random() * 300);
 const srv = await serve('dist', port);
 const b = await chromium.launch();

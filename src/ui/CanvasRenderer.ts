@@ -6,6 +6,7 @@ import { CORE_R, type Agent, type Enemy, type Sim } from '../game/Simulation';
 import { t } from '../game/data/locales';
 import { agent, blit, droneBody, emitter, glow, vaultCore } from './Sprites';
 
+const crewColor = (who: number) => who < 0 ? PLAYER_COLOR : ECHO_COLORS[who % ECHO_COLORS.length];
 const TAU = Math.PI * 2;
 export const HUD_TOP = 56;
 export const TL_Y = 642; // timeline top
@@ -85,9 +86,10 @@ export class CanvasRenderer {
           this.ring(e.x, e.y, col, 8, e.kind === 'factory' || e.kind === 'pylon' ? 90 : 55, 0.4); this.burst(e.x, e.y, col, e.kind === 'drone' || e.kind === 'bomber' ? 14 : 24, 5);
           this.shake = Math.max(this.shake, e.kind === 'drone' ? 2 : 5); break;
         }
-        case 'hurt': this.burst(e.x, e.y, '#FF4D6D', 12, 4); if (e.who === -1) this.shake = Math.max(this.shake, 8); break;
-        case 'down': this.ring(e.x, e.y, '#FF4D6D', 10, 80, 0.5); this.burst(e.x, e.y, '#FF4D6D', 24, 6); this.floatText(e.x, e.y - 34, t('down'), '#FF4D6D'); break;
-        case 'dash': this.burst(e.x, e.y, e.who < 0 ? PLAYER_COLOR : ECHO_COLORS[e.who % ECHO_COLORS.length], 8, 3); break;
+        // hits on the crew flash in that member's own colour (+ a ring), so it is clear WHO took the hit
+        case 'hurt': { const c = crewColor(e.who); this.ring(e.x, e.y, c, 14, 46, 0.3); this.burst(e.x, e.y, c, 8, 4); this.burst(e.x, e.y, '#FF4D6D', 5, 3); if (e.who === -1) this.shake = Math.max(this.shake, 8); break; }
+        case 'down': { const c = crewColor(e.who); this.ring(e.x, e.y, c, 10, 80, 0.5); this.burst(e.x, e.y, '#FF4D6D', 16, 6); this.burst(e.x, e.y, c, 10, 5); this.floatText(e.x, e.y - 34, e.who < 0 ? t('down') : `${e.who + 1} ${t('down')}`, c); break; }
+        case 'dash': this.burst(e.x, e.y, crewColor(e.who), 8, 3); break;
         case 'boom': this.ring(e.x, e.y, '#FFB020', 10, e.r, 0.35); this.ring(e.x, e.y, '#FF4D6D', 6, e.r * 0.7, 0.3); this.burst(e.x, e.y, '#FFB020', 30, 7); this.shake = Math.max(this.shake, 9); break;
         case 'spawn': this.ring(e.x, e.y, '#FF4D6D', 34, 6, 0.5); break;
         case 'unshield': this.ring(e.x, e.y, '#C4B5FD', 40, 160, 0.6); this.burst(e.x, e.y, '#C4B5FD', 30, 6); this.floatText(e.x, e.y - 70, t('shieldDown'), '#C4B5FD'); this.shake = Math.max(this.shake, 6); break;
@@ -365,11 +367,14 @@ export class CanvasRenderer {
     const md = Math.hypot(px - this.lastPX, py - this.lastPY);
     if (md > 0.3 && md < 40 && p.alive) { this.stepAcc += md; if (this.stepAcc > 20) { this.stepAcc = 0; this.parts.push({ x: px - Math.cos(p.angle) * 12, y: py - Math.sin(p.angle) * 12 + 6, vx: (Math.random() - 0.5) * 20, vy: (Math.random() - 0.5) * 20, life: 0.45, max: 0.45, color: `rgb(${th.detail})`, size: 3.5, kind: 'dot' }); } }
     this.lastPX = px; this.lastPY = py;
-    if (p.alive && !v.replay) {
-      ctx.save(); ctx.strokeStyle = '#FFFFFF'; ctx.globalAlpha = 0.55; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]); ctx.lineDashOffset = -T * 18;
+    if (p.alive && !v.replay) { // "this one is you": solid white selection ring (echoes never get one)
+      ctx.save(); ctx.strokeStyle = 'rgba(2,6,16,0.7)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(px, py, 27, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = '#FFFFFF'; ctx.globalAlpha = 0.95; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]); ctx.lineDashOffset = -T * 18;
       ctx.beginPath(); ctx.arc(px, py, 27, 0, TAU); ctx.stroke(); ctx.restore();
     }
     this.drawAgent(p, sim, alpha, v.replay ? '#FFFFFF' : PLAYER_COLOR, '', v);
+    // once echoes share the room, a bobbing YOU marker sits over the live player
+    if (p.alive && !v.replay && v.hud && !v.rewind && v.echoes.length > 0) this.youMarker(px, py - BODY_R - 40 + Math.sin(T * 5) * 3);
     if (v.phase === 'ready' && !v.title && !v.replay && !v.paused && !v.labels) {
       const a = 0.55 + 0.45 * Math.sin(v.readyPulse * 5);
       ctx.strokeStyle = `rgba(0,245,255,${a})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, 36 + Math.sin(v.readyPulse * 5) * 4, 0, TAU); ctx.stroke();
@@ -552,6 +557,13 @@ export class CanvasRenderer {
       return;
     }
     const isPlayer = a.player;
+    // echoes are replays: a fading tape trail of where this recording just was
+    if (!isPlayer && a.rec && !v.rewind) {
+      const sm = a.rec.samples, tt = Math.min(sim.t, sm.length - 1);
+      ctx.save(); ctx.fillStyle = color;
+      for (let k = 3; k >= 1; k--) { const s = sm[tt - k * 5]; if (!s) continue; ctx.globalAlpha = 0.09 * (4 - k); ctx.beginPath(); ctx.arc(s.x, s.y, BODY_R - 2 * k, 0, TAU); ctx.fill(); }
+      ctx.restore();
+    }
     // dash afterimages
     if (a.dashT > 0) for (let k = 1; k <= 3; k++) { ctx.globalAlpha = 0.12 * (4 - k); blit(ctx, agent(color, true), x - Math.cos(a.angle) * k * 10, y - Math.sin(a.angle) * k * 10, a.angle, 1.2); }
     ctx.globalAlpha = 1;
@@ -581,6 +593,17 @@ export class CanvasRenderer {
     void v;
   }
 
+  /** down-pointing tag above the live player: reads "this one is you" when echoes look alike */
+  private youMarker(x: number, y: number) {
+    const ctx = this.ctx, txt = t('you');
+    ctx.save(); ctx.font = `700 15px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = Math.max(40, ctx.measureText(txt).width + 18), h = 22;
+    ctx.fillStyle = PLAYER_COLOR; ctx.strokeStyle = 'rgba(2,6,16,0.85)'; ctx.lineWidth = 3;
+    this.roundRect(x - w / 2, y - h, w, h, 6); ctx.stroke(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - 7, y - 1); ctx.lineTo(x + 7, y - 1); ctx.lineTo(x, y + 8); ctx.closePath(); ctx.stroke(); ctx.fill();
+    ctx.fillStyle = '#021018'; ctx.fillText(txt, x, y - h / 2 + 1);
+    ctx.restore();
+  }
   /** dotted route each echo will still walk this loop + where it ends up: makes planning readable */
   private pathCache = new WeakMap<Recording, Float32Array>();
   private drawEchoPaths(echoes: Recording[], tt: number) {

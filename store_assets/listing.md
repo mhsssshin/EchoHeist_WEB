@@ -83,10 +83,11 @@ cover. Before/after: `docs/screens/cover_square_250_before_after.png`.
 ## Preview videos (in this folder)
 | File | Size | Content |
 |---|---|---|
-| preview_landscape_1920x1080.mp4 | 1920×1080, 19.5 s, 30 fps, H.264 High yuv420p, no audio, faststart, 16.9 MB | Cover → vault 01 alone ("10 seconds to crack the vault") → loop 2 with the first echo breaks the core → vault 12: the crew splits up on the shield pylons → vault 24: six selves break Omega Core → closing card |
-| preview_portrait_1080x1620.mp4 | 1080×1620 (2:3), 19.6 s, 30 fps, H.264 High yuv420p, no audio, faststart, 11.6 MB | Same scenes in a portrait card: title on top, the full gameplay view (HUD included, nothing cropped) in the middle, a caption per scene below |
+| preview_landscape_1920x1080.mp4 | 1920×1080, 19.4 s, 30 fps, H.264 High yuv420p, no audio, faststart, 17.4 MB | Cover → vault 01 alone ("10 seconds to crack the vault") → loop 2 with the first echo breaks the core → vault 12: the crew splits up on the shield pylons → vault 24: six selves break Omega Core → closing card |
+| preview_portrait_1080x1620.mp4 | 1080×1620 (2:3), 19.6 s, 30 fps, H.264 High yuv420p, no audio, faststart, 11.9 MB | Same scenes in a portrait card: title on top, the full gameplay view (HUD included, nothing cropped) in the middle, a caption per scene below |
 
-Re-recorded 2026-12-15 from the current build (vault-01 REWIND hint at 7 s). Both fit the portal's 20 s cap without
+Re-recorded 2026-12-15 from the current build (vault-01 REWIND hint at 7 s; echo readability pass: `YOU` tag over the
+player, echo replay trails, an echo palette with no enemy-red or player-cyan). Both fit the portal's 20 s cap without
 editing: the vault-24 scene joins its last loop later (`V24T`, real-time play, no speed-up), the frozen canvas behind
 the vault-01 result sheet is cut, and `make_store_assets.mjs` now fails unless each video probes at 19.0–20.0 s.
 Portrait renders the game at 1280×720 and paints its logo/frame glow once, so the recorder no longer fills lag with

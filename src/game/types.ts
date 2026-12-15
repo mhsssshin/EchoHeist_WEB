@@ -62,5 +62,7 @@ export type SimEvent =
   | { k: 'coreFire'; x: number; y: number }
   | { k: 'clear'; x: number; y: number };
 
-export const ECHO_COLORS = ['#3B82F6', '#F43F5E', '#F59E0B', '#10B981', '#A855F7', '#EC4899', '#22D3EE', '#F97316'];
+/** Echo tints, in crew order. None may read as an enemy (within 35° of the red/orange foe hues) or as the player (within 30° of cyan):
+ *  tests/run_sim_tests.mjs checks the hue gaps. */
+export const ECHO_COLORS = ['#3B82F6', '#FACC15', '#22C55E', '#A855F7', '#E2E8F0', '#84CC16', '#F0ABFC', '#6366F1'];
 export const PLAYER_COLOR = '#00F5FF';

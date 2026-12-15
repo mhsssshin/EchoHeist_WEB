@@ -78,6 +78,24 @@ for (const id of [1, 7, 13]) {
 console.log('── 5. mechanics checks');
 for (const [name, pass, detail] of m.mechanicsChecks()) { if (!pass) fail++; report.mechanics.push({ name, pass, detail }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}  (${detail})`); }
 
+console.log('── 6. crew palette: no echo reads as an enemy (red/orange) or as the player (cyan)');
+{
+  const hsl = (h) => { const n = parseInt(h.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2, s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    const hue = d === 0 ? 0 : mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+    return { h: (hue + 360) % 360, s }; };
+  const gap = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
+  const foes = ['#FF4D6D', '#FF5A3C', '#FF6B5A'].map(hsl), you = hsl(m.PLAYER_COLOR);
+  const rows = m.ECHO_COLORS.map((c, i) => { const x = hsl(c), grey = x.s < 0.35;
+    const foe = Math.min(...foes.map(f => gap(x.h, f.h))), pl = gap(x.h, you.h);
+    const pass = grey || (foe >= 35 && pl >= 30); return { i, c, foe: Math.round(foe), player: Math.round(pl), grey, pass }; });
+  const dup = new Set(m.ECHO_COLORS).size !== m.ECHO_COLORS.length;
+  const pass = rows.every(r => r.pass) && !dup;
+  if (!pass) fail++;
+  report.palette = { rows, pass };
+  for (const r of rows) console.log(`${r.pass ? 'PASS' : 'FAIL'}  echo ${r.i + 1} ${r.c}  ${r.grey ? 'neutral' : `hue gap to enemy ${r.foe}°, to player ${r.player}°`}`);
+}
+
 report.failures = fail; report.ms = Date.now() - t0;
 writeFileSync('tests/sim-report.json', JSON.stringify(report, null, 1));
 console.log(`\n${fail === 0 ? 'ALL PASSED' : fail + ' FAILURES'} in ${report.ms} ms -> tests/sim-report.json`);

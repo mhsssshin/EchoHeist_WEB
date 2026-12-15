@@ -3,6 +3,7 @@ export { CHAMBERS, getLevel } from '../src/game/data/chambers';
 export { generateDaily, dateSeed } from '../src/game/DailyGenerator';
 export { runBot, crewDamage } from '../src/game/Bot';
 export { BASE_LEVELS, MAXED_LEVELS } from '../src/game/data/upgrades';
+export { ECHO_COLORS, PLAYER_COLOR } from '../src/game/types';
 import { getLevel } from '../src/game/data/chambers';
 import { AutoPilot, runBot } from '../src/game/Bot';
 import { BASE_LEVELS } from '../src/game/data/upgrades';

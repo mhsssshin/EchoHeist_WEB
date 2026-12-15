@@ -1,5 +1,5 @@
 {
- "date": "2026-12-14T23:05:30.316Z",
+ "date": "2026-12-15T08:57:02.319Z",
  "vaults": [
   {
    "id": 1,
@@ -1177,6 +1177,75 @@
    "detail": "closest 59.0px (core r 44)"
   }
  ],
+ "palette": {
+  "rows": [
+   {
+    "i": 0,
+    "c": "#3B82F6",
+    "foe": 132,
+    "player": 35,
+    "grey": false,
+    "pass": true
+   },
+   {
+    "i": 1,
+    "c": "#FACC15",
+    "foe": 39,
+    "player": 134,
+    "grey": false,
+    "pass": true
+   },
+   {
+    "i": 2,
+    "c": "#22C55E",
+    "foe": 133,
+    "player": 40,
+    "grey": false,
+    "pass": true
+   },
+   {
+    "i": 3,
+    "c": "#A855F7",
+    "foe": 78,
+    "player": 88,
+    "grey": false,
+    "pass": true
+   },
+   {
+    "i": 4,
+    "c": "#E2E8F0",
+    "foe": 135,
+    "player": 32,
+    "grey": true,
+    "pass": true
+   },
+   {
+    "i": 5,
+    "c": "#84CC16",
+    "foe": 75,
+    "player": 99,
+    "grey": false,
+    "pass": true
+   },
+   {
+    "i": 6,
+    "c": "#F0ABFC",
+    "foe": 58,
+    "player": 109,
+    "grey": false,
+    "pass": true
+   },
+   {
+    "i": 7,
+    "c": "#6366F1",
+    "foe": 110,
+    "player": 56,
+    "grey": false,
+    "pass": true
+   }
+  ],
+  "pass": true
+ },
  "failures": 0,
- "ms": 5724
+ "ms": 18389
 }
