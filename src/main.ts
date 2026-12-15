@@ -522,7 +522,7 @@ class Game {
     const c = this.ctx!;
     this.paused = true;
     const last = c.id === 24;
-    const claimRow = sectorEnd ? `<div class="reward">${t('sectorClear')} · ${t(('s' + c.lv.sector) as LocKey)} · +100 ◆
+    const claimRow = sectorEnd ? `<div class="reward" id="rClaimRow">${t('sectorClear')} · ${t(('s' + c.lv.sector) as LocKey)} · +100 ◆
         <div class="grid2">${Modals.btn({ id: 'rClaim1', label: t('claim1'), onClick: () => { } })}${Modals.btn({ id: 'rClaim2', label: t('claim2'), ad: true, onClick: () => { }, disabled: !SDK.adsAvailable })}</div>
         <div class="note" id="rNote">${SDK.adsAvailable ? '' : t('adUnavailable')}</div></div>` : '';
     Modals.show('result', `<h1 class="clear">${t('clear')}</h1>
@@ -553,7 +553,7 @@ class Game {
     save.shards += 100 * mult; writeSave(true);
     Modals.toast(`+${100 * mult} ◆`);
     const row = document.getElementById('rRow'); if (row) row.style.display = '';
-    document.querySelector('.reward:last-of-type')?.remove();
+    document.getElementById('rClaimRow')?.remove();
     (document.getElementById('rNext') as HTMLButtonElement | null)?.focus();
   }
 
@@ -711,7 +711,7 @@ class Game {
     this.paused = true;
     const claim = d.cleared && !d.claimed;
     Modals.show('dresult', `<h1>${t('dailyTitle')} ✔</h1><div class="stats"><div><b>${c.dailyLoops}</b>${t('loopsUsed')}</div><div><b>${d.streak}</b>${t('streak')}</div></div>
-      ${claim ? `<div class="reward">+60 ◆<div class="grid2">${Modals.btn({ id: 'drClaim1', label: t('claim1'), onClick: () => { } })}${Modals.btn({ id: 'drClaim2', label: t('claim2'), ad: true, onClick: () => { }, disabled: !SDK.adsAvailable })}</div><div class="note" id="drNote">${SDK.adsAvailable ? '' : t('adUnavailable')}</div></div>` : ''}
+      ${claim ? `<div class="reward" id="drClaimRow">+60 ◆<div class="grid2">${Modals.btn({ id: 'drClaim1', label: t('claim1'), onClick: () => { } })}${Modals.btn({ id: 'drClaim2', label: t('claim2'), ad: true, onClick: () => { }, disabled: !SDK.adsAvailable })}</div><div class="note" id="drNote">${SDK.adsAvailable ? '' : t('adUnavailable')}</div></div>` : ''}
       <div class="grid2" id="drRow" ${claim ? 'style="display:none"' : ''}>${Modals.btn({ id: 'drReplay', label: t('replay'), onClick: () => { } })}${Modals.btn({ id: 'drMenu', label: t('menu'), cls: 'primary', onClick: () => { } })}</div>`, {
       drClaim1: () => this.claimDaily(1),
       drClaim2: () => this.rewarded((ok) => { if (ok) this.claimDaily(2); else { const b = document.getElementById('drClaim2') as HTMLButtonElement; if (b) b.disabled = true; const n = document.getElementById('drNote'); if (n) n.textContent = t('adUnavailable'); } }),
@@ -723,7 +723,7 @@ class Game {
     if (save.daily.claimed) return;
     save.daily.claimed = true; save.shards += 60 * mult; writeSave(true);
     Modals.toast(`+${60 * mult} ◆`);
-    document.querySelector('.reward')?.remove();
+    document.getElementById('drClaimRow')?.remove();
     const row = document.getElementById('drRow'); if (row) row.style.display = '';
   }
 

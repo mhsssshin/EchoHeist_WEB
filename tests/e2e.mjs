@@ -297,7 +297,11 @@ const tests = {
   async E15() { // master replay of the final loop (deterministic re-simulation)
     const p = await open();
     await autoClear(p, 6);
+    const rw0 = await p.evaluate(() => [...document.querySelectorAll('#sheet .reward')].map(e => e.id || 'other'));
     await p.click('#rClaim1'); await F(p, 2);
+    // only the claim row goes (by id): any unlock / all-clear reward rows stay
+    const rw1 = await p.evaluate(() => [...document.querySelectorAll('#sheet .reward')].map(e => e.id || 'other'));
+    const claimGone = rw0.includes('rClaimRow') && !rw1.includes('rClaimRow') && rw1.length === rw0.length - 1;
     await p.click('#rReplay'); await F(p, 2);
     const s0 = await S(p);
     await F(p, 150);
@@ -307,7 +311,7 @@ const tests = {
     const s1 = await S(p);
     const replayClear = await p.evaluate(() => window.__eh.game.ctx.rec.clearInfo.ticks);
     await p.ctx.close();
-    return [s0.screen === 'replay' && s1.modal === 'result' && sim && sim.i >= 150 && sim.i < 160, `screen=${s0.screen} replay tick ${sim?.i}/${sim?.n} -> back to result (${s1.modal}), final loop ${replayClear} ticks`];
+    return [claimGone && s0.screen === 'replay' && s1.modal === 'result' && sim && sim.i >= 150 && sim.i < 160, `rewards ${rw0} -> ${rw1} screen=${s0.screen} replay tick ${sim?.i}/${sim?.n} -> back to result (${s1.modal}), final loop ${replayClear} ticks`];
   },
   async E16() { // Daily Seeded Vault: 3 stages, claim reward once, streak
     const p = await open('', { save: { v: 2, shards: 0 } });
@@ -325,9 +329,10 @@ const tests = {
     }
     await p.screenshot({ path: `${SHOTS}/daily_result.png` });
     await p.click('#drClaim1'); await F(p, 2);
+    const after = await p.evaluate(() => ({ row: !!document.getElementById('drClaimRow'), title: !!document.querySelector('#sheet h1'), btns: getComputedStyle(document.getElementById('drRow')).display !== 'none' }));
     const sv = await saveOf(p);
     await p.ctx.close();
-    return [s0.kind === 'daily' && stages.every(Boolean) && sv.daily.cleared && sv.daily.claimed && sv.shards === 60 && sv.daily.streak === 1, `stages=${stages} shards=${sv.shards} streak=${sv.daily.streak} date=${sv.daily.date}`];
+    return [s0.kind === 'daily' && stages.every(Boolean) && sv.daily.cleared && sv.daily.claimed && sv.shards === 60 && sv.daily.streak === 1 && !after.row && after.title && after.btns, `stages=${stages} shards=${sv.shards} streak=${sv.daily.streak} date=${sv.daily.date} claimRowGone=${!after.row} sheetKept=${after.title && after.btns}`];
   },
   async E17() { // upgrade lab: buy with Shards, persists across reload, a maxed stat shows MAX
     const p = await open('', { save: { v: 2, shards: 1000, upgrades: { power: 0, rate: 0, armor: 0, dash: 3 } } });
