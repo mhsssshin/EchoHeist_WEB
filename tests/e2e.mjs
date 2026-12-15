@@ -453,6 +453,17 @@ const tests = {
     const a = await run(true), b = await run(false), c = await run(true, 90, 60);
     return [a[0] && b[0] && c[0], `${a[1]} || ${b[1]} || ${c[1]}`];
   },
+  async E24() { // save sanitize: daily date/lastCleared must be 'YYYYMMDD' strings, flags booleans; a valid daily is kept as is
+    const bad = await open('', { save: { v: 2, shards: 5, daily: { date: 20261215, stage: 2, cleared: 'yes', bestLoops: 3, streak: 4, lastCleared: { x: 1 }, claimed: 1 } } });
+    const d1 = await bad.evaluate(() => window.__eh.save().daily);
+    await bad.ctx.close();
+    const good = await open('', { save: { v: 2, daily: { date: '20261215', stage: 2, cleared: false, bestLoops: 3, streak: 4, lastCleared: '20261214', claimed: false } } });
+    const d2 = await good.evaluate(() => window.__eh.save().daily);
+    await good.ctx.close();
+    const okBad = d1.date === '' && d1.lastCleared === '' && d1.cleared === false && d1.claimed === false && d1.stage === 2 && d1.streak === 4;
+    const okGood = d2.date === '20261215' && d2.lastCleared === '20261214' && d2.stage === 2 && d2.streak === 4;
+    return [okBad && okGood, `corrupt -> ${JSON.stringify(d1)} | valid -> ${JSON.stringify(d2)}`];
+  },
   async E23() { // single-file portal bundle: release/single_ready/index.html boots and plays on its own (no dist/ beside it)
     execFileSync(process.execPath, ['scripts/single_html.mjs'], { stdio: 'pipe' });
     const dir = 'tests/.cache/single'; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });

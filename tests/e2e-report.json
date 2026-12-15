@@ -2,139 +2,145 @@
  "E1": {
   "pass": true,
   "detail": "calls=loadingStart,init:stub,loadingStop,gameplayStart title→play chamber 1, errors=0",
-  "ms": 1226,
-  "at": "2026-12-15T09:14:09.173Z"
+  "ms": 1154,
+  "at": "2026-12-15T09:18:14.968Z"
  },
  "E2": {
   "pass": true,
   "detail": "solo core=0.84 loop2=2/echoes=1 result=true save={\"1\":{\"stars\":3,\"bestLoops\":2,\"bestTicks\":481}} shards=50",
-  "ms": 3482,
-  "at": "2026-12-15T09:14:12.656Z"
+  "ms": 3427,
+  "at": "2026-12-15T09:18:18.396Z"
  },
  "E3": {
   "pass": true,
   "detail": "preventDefault=true,true,true,true,true,true scroll=0,0,true",
-  "ms": 541,
-  "at": "2026-12-15T09:14:13.198Z"
+  "ms": 543,
+  "at": "2026-12-15T09:18:18.940Z"
  },
  "E4": {
   "pass": true,
   "detail": "down=true loop=2 echoes=1 echo end=down phase=ready",
-  "ms": 2928,
-  "at": "2026-12-15T09:14:16.127Z"
+  "ms": 2930,
+  "at": "2026-12-15T09:18:21.870Z"
  },
  "E5": {
   "pass": true,
   "detail": "migrated shards=130 clears=0; power lv=1, back to pause, next-loop dmg=1.1, shards=70",
-  "ms": 1283,
-  "at": "2026-12-15T09:14:17.410Z"
+  "ms": 1269,
+  "at": "2026-12-15T09:18:23.139Z"
  },
  "E6": {
   "pass": true,
   "detail": "modal=out sizes=268x64 268x64 268x64 409x64 409x64 overclock max=5 midgame before/after NEXT=0/0 now vault 2",
-  "ms": 3271,
-  "at": "2026-12-15T09:14:20.681Z"
+  "ms": 3320,
+  "at": "2026-12-15T09:18:26.459Z"
  },
  "E21": {
   "pass": true,
   "detail": "steps=MOVE WITH WASD / ARROWS — YOU SHOOT AUTOMATICALLY | STAY NEAR THE CORE — YOUR GUN DOES THE REST | STAY NEAR THE CORE — YOUR GUN DOES THE REST | YOUR ECHO REPEATS THE LAST RUN — NOW YOU ARE TWO hint@7.5s=NOT ENOUGH ALONE? PRESS REWIND [R] intro=01  FIRST CREW/NEW · CREW OF ONE gone=true tip3=NEW · DRONE SWARM tip4=undefined",
-  "ms": 1388,
-  "at": "2026-12-15T09:15:41.485Z"
+  "ms": 1358,
+  "at": "2026-12-15T09:19:47.180Z"
  },
  "E7": {
   "pass": true,
   "detail": "midgame per NEXT (chamber:count) 1:0 2:1 3:0 4:0 5:1 6:0; gaps=2,3; pause/settings/lab ads=0",
-  "ms": 46376,
-  "at": "2026-12-15T09:15:07.057Z"
+  "ms": 46243,
+  "at": "2026-12-15T09:19:12.702Z"
  },
  "E8": {
   "pass": true,
   "detail": "after adError modal=out note=\"Ad unavailable — try again later\" spinner hidden=true loops=4, game resumes phase=running",
-  "ms": 1518,
-  "at": "2026-12-15T09:15:08.576Z"
+  "ms": 1515,
+  "at": "2026-12-15T09:19:14.218Z"
  },
  "E9": {
   "pass": true,
   "detail": "ad button disabled=true note=\"Ad unavailable — try again later\" shards overclock -> 5 loops, next vault 3 without midgame call (shards 100)",
-  "ms": 2398,
-  "at": "2026-12-15T09:15:10.979Z"
+  "ms": 2432,
+  "at": "2026-12-15T09:19:16.650Z"
  },
  "E10": {
   "pass": true,
   "detail": "calls=loadingStart,loadingStop,requestAd:midgame,adError:other -> chamber 2",
-  "ms": 2052,
-  "at": "2026-12-15T09:15:13.031Z"
+  "ms": 2067,
+  "at": "2026-12-15T09:19:18.718Z"
  },
  "E11": {
   "pass": true,
   "detail": "ko-KR -> 플레이,ko ; fr-FR -> PLAY,en",
-  "ms": 457,
-  "at": "2026-12-15T09:15:13.489Z"
+  "ms": 493,
+  "at": "2026-12-15T09:19:19.212Z"
  },
  "E12": {
   "pass": true,
   "detail": "HUD mute=true, pause toggle -> false, saved=false, SDK muteAudio -> true",
-  "ms": 1235,
-  "at": "2026-12-15T09:15:14.724Z"
+  "ms": 1260,
+  "at": "2026-12-15T09:19:20.472Z"
  },
  "E13": {
   "pass": true,
   "detail": "controls inside 800x450=true joystick moved x 224->402.5394380853273 dash cooldown=109 dash btn 93px",
-  "ms": 904,
-  "at": "2026-12-15T09:15:15.628Z"
+  "ms": 913,
+  "at": "2026-12-15T09:19:21.385Z"
  },
  "E14": {
   "pass": true,
   "detail": "821x462:ok(scale 0.641, timeline end 686 <= panel 692, lab scroll=false) 907x510:ok(scale 0.708, timeline end 758 <= panel 765, lab scroll=false) 1920x1080:ok(scale 1.500, timeline end 1605 <= panel 1620, lab scroll=false) 800x450:ok(scale 0.625, timeline end 668 <= panel 675, lab scroll=false)",
-  "ms": 8990,
-  "at": "2026-12-15T09:15:24.618Z"
+  "ms": 8973,
+  "at": "2026-12-15T09:19:30.358Z"
  },
  "E15": {
   "pass": true,
   "detail": "rewards rClaimRow ->  screen=replay replay tick 152/515 -> back to result (result), final loop 515 ticks",
-  "ms": 4648,
-  "at": "2026-12-15T09:17:03.456Z"
+  "ms": 4023,
+  "at": "2026-12-15T09:19:34.382Z"
  },
  "E16": {
   "pass": true,
   "detail": "stages=true,true,true shards=60 streak=1 date=20261215 claimRowGone=true sheetKept=true",
-  "ms": 9514,
-  "at": "2026-12-15T09:17:12.972Z"
+  "ms": 9280,
+  "at": "2026-12-15T09:19:43.662Z"
  },
  "E17": {
   "pass": true,
   "detail": "shards=630 upgrades={\"power\":1,\"rate\":0,\"armor\":1,\"dash\":4} dash maxed=true hp=4",
-  "ms": 1255,
-  "at": "2026-12-15T09:15:39.194Z"
+  "ms": 1268,
+  "at": "2026-12-15T09:19:44.930Z"
  },
  "E18": {
   "pass": true,
   "detail": "blur -> modal=pause playing=false t frozen 10==10; resume playing=true",
-  "ms": 894,
-  "at": "2026-12-15T09:15:40.088Z"
+  "ms": 881,
+  "at": "2026-12-15T09:19:45.812Z"
  },
  "E19": {
   "pass": true,
-  "detail": "files=5 size=160.8KB nonRelative= externalUrls= fullscreen=false anchors=false cssUrls=",
+  "detail": "files=5 size=161.0KB nonRelative= externalUrls= fullscreen=false anchors=false cssUrls=",
   "ms": 9,
-  "at": "2026-12-15T09:15:40.097Z"
+  "at": "2026-12-15T09:19:45.821Z"
  },
  "E20": {
   "pass": true,
   "detail": "env=local adBusy after rewarded=false calls=loadingStart,init:local,data.getItem,data.getItem,loadingStop,gameplayStart,gameplayStop,requestAd:rewarded,adStarted,adFinished,gameplayStart,gameplayStop,gameplayStart,gameplayStop",
-  "ms": 6413,
-  "at": "2026-12-15T09:16:17.419Z"
+  "ms": 6417,
+  "at": "2026-12-15T09:20:22.962Z"
  },
  "E22": {
   "pass": true,
   "detail": "A(R on pulse) {\"moving\":0.68,\"soloHits\":2.33,\"rewindPulse\":7.63,\"pressedR\":8.13,\"echoJoined\":8.18,\"crewHits\":10.58,\"result\":18.23,\"vault2\":19.93} reward=+50 saved=50 blockers=none ads=0 errors=0 || B(no R) {\"moving\":0.68,\"soloHits\":2.33,\"rewindPulse\":7.63,\"echoJoined\":10.63,\"crewHits\":13.03,\"result\":20.38,\"vault2\":22.08} reward=+50 saved=50 blockers=none ads=0 errors=0 || C(slow) {\"moving\":1.58,\"soloHits\":3.23,\"rewindPulse\":8.53,\"pressedR\":9.53,\"echoJoined\":9.58,\"crewHits\":11.98,\"result\":19.33,\"vault2\":21.03} reward=+50 saved=50 blockers=none ads=0 errors=0",
-  "ms": 28013,
-  "at": "2026-12-15T09:16:09.499Z"
+  "ms": 27455,
+  "at": "2026-12-15T09:20:14.635Z"
  },
  "E23": {
   "pass": true,
-  "detail": "size=163.6KB font=true vault01Cleared=true modal=result requests=/index.html errors=",
-  "ms": 1506,
-  "at": "2026-12-15T09:16:11.005Z"
+  "detail": "size=163.7KB font=true vault01Cleared=true modal=result requests=/index.html errors=",
+  "ms": 1432,
+  "at": "2026-12-15T09:20:16.545Z"
+ },
+ "E24": {
+  "pass": true,
+  "detail": "corrupt -> {\"date\":\"\",\"stage\":2,\"cleared\":false,\"bestLoops\":3,\"streak\":4,\"lastCleared\":\"\",\"claimed\":false} | valid -> {\"date\":\"20261215\",\"stage\":2,\"cleared\":false,\"bestLoops\":3,\"streak\":4,\"lastCleared\":\"20261214\",\"claimed\":false}",
+  "ms": 757,
+  "at": "2026-12-15T09:20:49.050Z"
  }
 }

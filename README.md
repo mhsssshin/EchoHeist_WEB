@@ -71,9 +71,9 @@ CrazyGames SDK `<script>` stays external, and the Chakra Petch OFL licence trave
 ## Tests
 ```bash
 npm test               # node: 24-vault balance (par / par-1 / maxed), daily vaults, frame-rate determinism, echo replay, 15 mechanics
-npm run test:e2e       # headless Chromium vs dist/ (run `npm run build` first): 23 tests — onboarding, keyboard clear of vault 01,
+npm run test:e2e       # headless Chromium vs dist/ (run `npm run build` first): 24 tests — onboarding, keyboard clear of vault 01,
                        # going down, upgrades + v1 save migration, out-of-loops/overclock, ads/adblock fallbacks, 4 QA resolutions,
-                       # mobile joystick + dash, save, SDK call log, locale, mute, real SDK,
+                       # mobile joystick + dash, save (incl. corrupt daily fields), SDK call log, locale, mute, real SDK,
                        # the single-file bundle booting on its own
 node tests/e2e_extra.mjs  # 11 edge cases: all 24 vaults through the real game, daily stages, render cost, input spam,
                        # pause during rewind, resize, corrupt saves, overflow, mobile flow, tap after joystick, keyboard Enter

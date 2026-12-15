@@ -35,6 +35,8 @@ export function defaultSave(): SaveData {
 }
 
 const num = (x: unknown, d = 0) => (typeof x === 'number' && isFinite(x) && x >= 0 ? x : d);
+/** daily date keys are 'YYYYMMDD' strings (DailyGenerator.dateKey); anything else reads as never played */
+const str = (x: unknown) => (typeof x === 'string' && /^\d{8}$/.test(x) ? x : '');
 
 /** Accepts partial or corrupt data and returns a valid save without throwing. */
 export function sanitize(d: unknown): SaveData {
@@ -46,7 +48,11 @@ export function sanitize(d: unknown): SaveData {
     if (v && typeof v === 'object') out.cleared[k] = { stars: Math.min(3, num(v.stars)), bestLoops: num(v.bestLoops, 99), bestTicks: num(v.bestTicks, 99999) };
   }
   if (o.upgrades && typeof o.upgrades === 'object') for (const g of UPGRADE_IDS) out.upgrades[g] = Math.min(MAX_LV, Math.floor(num(o.upgrades[g])));
-  if (o.daily && typeof o.daily === 'object') out.daily = { ...b.daily, ...o.daily, stage: num(o.daily.stage), streak: num(o.daily.streak), bestLoops: num(o.daily.bestLoops) };
+  // field by field: a non-string date/lastCleared would make every openDaily() reset the run and the streak
+  if (o.daily && typeof o.daily === 'object') out.daily = {
+    date: str(o.daily.date), stage: num(o.daily.stage), cleared: o.daily.cleared === true, bestLoops: num(o.daily.bestLoops),
+    streak: num(o.daily.streak), lastCleared: str(o.daily.lastCleared), claimed: o.daily.claimed === true,
+  };
   if (o.hints && typeof o.hints === 'object') out.hints = { ...o.hints };
   if (o.sectorClaimed && typeof o.sectorClaimed === 'object') out.sectorClaimed = { ...o.sectorClaimed };
   return out;
