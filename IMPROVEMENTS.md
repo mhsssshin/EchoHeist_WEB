@@ -16,10 +16,11 @@ _아직 등록된 항목이 없습니다._
 
 ## 🎨 스토어 에셋 / QA 개선 (Store & QA Polish)
 
-- **[P3] 결과 화면 보상 블록을 DOM 선택자로 지우는 방식** — `claimSector()`는 `document.querySelector('.reward:last-of-type')?.remove()`, `claimDaily()`는 `document.querySelector('.reward')?.remove()`로 보상 행을 제거합니다. 지금은 결과 시트에 `.reward`가 하나뿐이라 동작하지만, 나중에 보상 블록을 하나 더 넣으면 엉뚱한 블록이 사라집니다. → 보상 행에 `id`를 주고 그 노드만 제거. (발견 2026-12-13)
 - **[P3] 세이브 `daily` 필드 타입 검증 부족** — `sanitize()`가 `daily`를 `{ ...b.daily, ...o.daily }`로 통째로 덮어써 `date`·`lastCleared`에 문자열이 아닌 값이 들어와도 그대로 보존됩니다(숫자 `stage`·`streak`만 검증). 연쇄 오류는 없지만, 깨진 세이브가 들어오면 오늘의 데일리 판정(`save.daily.date !== today`)이 항상 참이 되어 `openDaily()`마다 데일리 진행(stage·streak 유지용 `lastCleared`)이 초기화됩니다. → 문자열 타입 검증 후 실패 시 기본값. (발견 2026-12-13)
 
 ## ✅ 반영 완료 (Done)
+
+- **[P3] 결과 화면 보상 블록 id 기반 제거** — 보상 행에 `id`(`rClaimRow`·`drClaimRow`)를 주고 그 노드만 제거. 확인해 보니 지금도 실제 버그였습니다: `:last-of-type`은 클래스가 아니라 태그(div) 기준이라 뒤에 버튼 `div`가 붙은 섹터 보상 행에는 맞지 않아, 섹터 클리어 보상을 받은 뒤에도 보상 행(+100, 1×/2× 버튼)이 결과 시트에 그대로 남았습니다(이전 코드로 새 E15 실행 시 FAIL). e2e E15·E16이 보상 행만 사라지고 나머지 행·버튼은 남는지 확인. (2026-12-15, `887c6ad`)
 
 - **[P2] 재제출용 단일 HTML 번들 경로** — `npm run release:single`(`scripts/single_html.mjs`)이 `dist/`를 `release/single_ready/index.html` 한 파일로 묶습니다(163.6 KB, 커밋됨): 게임 JS·CSS 인라인, 폰트는 base64 `data:` URI, Chakra Petch OFL 라이선스는 HTML 주석으로 동봉. 외부 참조는 CrazyGames SDK `<script>`만 남기고 그 밖의 src/href/url()이 남으면 스크립트 실패. e2e E23이 그 파일만 빈 폴더에서 띄워 폰트 로드·금고 01 클리어·요청이 `/index.html`뿐임을 확인. (2026-12-15, `5d17d62`)
 
